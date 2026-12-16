@@ -90,7 +90,7 @@
     border:1px solid var(--accent);border-radius:6px;padding:1px 7px}
   .caret{margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
   .card .note{margin:5px 0 0;font-size:14px;color:var(--muted)}
-  .detail{display:none;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);
+  .detail{display:none;white-space:pre-line;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);
     font-size:14px;color:var(--ink);line-height:1.75}
   .card.open .detail{display:block}
   .card.open .caret{transform:rotate(180deg)}
@@ -398,7 +398,7 @@ function tripCoast(){return {eyebrow:"海線一日遊 ・ 台17 海岸線",title
       {name:"海岸咖啡時段",badge:"重要",note:"海岸咖啡是傍晚才開，別白天跑去；排在回程夜間收尾。"},
       {name:"現金與停車",badge:"",note:"漁港、海產攤、海岸咖啡多收現金，帶足現金；泡麵土地公、漁港皆有停車。"}]}
    ]};}
-function seed(){return{active:0,updated:"2026-10-20",cities:[
+function seed(){return{active:0,updated:"2026-12-16",cities:[
   {eyebrow:"TAITUNG ・ 台灣東海岸",title:"台東",sub:"太平洋・稻浪・慢活",theme:"coast",
    highlight:"2026 台灣國際熱氣球嘉年華 ・ 7/4–8/20 鹿野高台 ・ 每週二公休 ・ 晨場 05:30–07:00／午場 17:00–18:30",
    sections:[
@@ -674,9 +674,14 @@ function koreaCity(){return {eyebrow:"KOREA ・ 南韓",title:"韓國",sub:"首�
       {name:"Yeonpo 排骨",badge:"美食",note:"水原最有名的是排骨。就在城牆旁邊，小菜很多，價格偏高，店員不太會說英文。"}]}
    ]};}
 
-function kyotoCity(){return {eyebrow:"KYOTO ・ 日本京都府",title:"京都",sub:"古都・寺社・抹茶・京料理",theme:"forest",
-   highlight:"貨幣：日圓 JPY ・ 台灣護照免簽 90 天 ・ 主要區域：東山祇園、京都車站、嵐山、伏見、北區",
+function kyotoCity(){return {eyebrow:"KANSAI ・ 日本關西",title:"關西",sub:"京都・姬路・神戶・秋楓",theme:"forest",
+   highlight:"貨幣：日圓 JPY ・ 台灣護照免簽 90 天 ・ 主要區域：東山祇園、京都車站、嵐山、伏見、北區、姬路、神戶",
    sections:[
+    {"tag": "總覽", "color": "ink", "title": "秋楓獨旅・核心決策（高雄出發 5天4夜）", "items": [{"name": "進出機場：高雄（KHH）⇄ 關西（KIX）", "badge": "", "note": "天天有直飛班機（長榮、華航、虎航、樂桃、亞航），時間彈性最大。"}, {"name": "最佳出發期：11 月中旬～11 月底", "badge": "", "note": "姬路好古園夜楓點燈、京阪神平地楓葉最穩定的見傾期。"}, {"name": "住宿基地：大阪梅田西側 或 神戶三宮", "badge": "", "note": "4 晚不換飯店最省力。", "detail": "往西去姬路約 40～65 分鐘、往東去京都約 30～45 分鐘。"}, {"name": "獨旅房型：JR 站西側商務單人房／高隱私膠囊", "badge": "", "note": "避開梅田東側夜生活巷弄，安靜安全。", "detail": "如 DEL style 大阪新梅田、第一客艙西梅田。"}, {"name": "交通票券：WEST QR 關西地區鐵路周遊券", "badge": "", "note": "3 日券 ¥5,500／4 日券 ¥6,700（手機連網掃 QR Code 進站）。", "detail": "可搭 HARUKA 往返機場＋無限搭 JR 新快速去姬路、京都。"}]},
+    {"tag": "姬路", "color": "gold", "title": "姬路城＆周邊秋季必玩（依順序）", "items": [{"name": "姬路城（白鷺城）", "badge": "順序 1", "note": "9:00 開門，建議 8:30 前到門口排隊搶頭香拍空景。", "detail": "非市民 18 歲以上門票 ¥2,500，現場直接買「姬路城＋好古園共通券」（只多 ¥100）最划算。"}, {"name": "好古園", "badge": "順序 2", "note": "就在姬路城旁，約 1 萬坪池泉迴遊式日式庭園。", "detail": "11 月中旬～下旬有「紅葉會」與夜間點燈，池水倒映紅楓必看。"}, {"name": "書寫山圓教寺", "badge": "選配", "note": "若體力充沛想看山林紅葉。", "detail": "可在姬路站北口搭神姬巴士轉纜車上山，單趟約 40～50 分鐘。"}]},
+    {"tag": "一人食", "color": "accent", "title": "姬路一人食（好入座、不尷尬）", "items": [{"name": "Tamagoya（たまごや）", "badge": "", "note": "夢王生雞蛋拌飯定食（¥1,100，白飯與蛋免費續）＋單點烤星鰻（¥500～1,600），翻桌快。"}, {"name": "千姬茶屋（Senhime tea house）", "badge": "", "note": "城堡前廣場旁，邊看天守閣邊吃星鰻丼＋姬路關東煮套餐（¥2,420～2,948）。"}, {"name": "たけだの穴子めし（MANEKI 本店）", "badge": "", "note": "現烤星鰻便當（小份 ¥1,500／一般 ¥2,160）。", "detail": "不想排隊可直接外帶野餐或在回程列車上吃。"}]},
+    {"tag": "行程", "color": "", "title": "5天4夜不換飯店・獨旅行程表", "items": [{"name": "高雄 → 關西機場 → 入住＆市區暖身", "badge": "Day 1", "note": "抵達後用周遊券搭 HARUKA 進市區放行李。", "detail": "傍晚逛梅田／心齋橋，或神戶美利堅公園看港邊夜景。"}, {"name": "姬路城＋好古園（＋書寫山）", "badge": "Day 2", "note": "賞楓核心日。", "detail": "08:30 抵達姬路城排開門第一批，登天守閣、逛西之丸與姬山公園。\n12:00 城堡前廣場或大手前通吃星鰻料理、姬路關東煮。\n13:30 走進好古園賞楓（若有體力可改下午衝書寫山圓教寺，傍晚再回好古園）。\n17:30 天黑後欣賞好古園夜楓點燈（11 月中下旬限定），沿大手前通大馬路步行 15 分鐘回車站搭 JR 返回（夜路燈亮人多很安全）。"}, {"name": "京都早鳥賞楓（二選一）", "badge": "Day 3", "note": "A：寺廟夜楓精華／B：山林溪谷感。", "detail": "路線 A：07:30 抵達南禪寺 → 永觀堂（關西楓王）→ 下午哲學之道 → 傍晚清水寺或高台寺夜楓。\n路線 B：08:00 抵達嵐山渡月橋 → 天龍寺 → 常寂光寺 → 嵯峨野小火車／保津川遊船。\n獨旅技巧：午晚餐專攻拉麵吧台、立食烏龍麵或百貨地下街熟食，省下排隊時間。"}, {"name": "神戶六甲山／有馬溫泉 或 大阪銀杏購物", "badge": "Day 4", "note": "自然溫泉派／輕鬆逛街派。", "detail": "自然溫泉派：上午搭纜車上六甲山／摩耶山看紅葉與港景，下午下山到有馬溫泉瑞寶寺公園賞楓＋泡金湯。\n輕鬆逛街派：上午去大阪城公園或御堂筋看金黃銀杏大道，下午梅田／心齋橋採買藥妝與伴手禮。"}, {"name": "最後採買 → 關西機場 → 返回高雄", "badge": "Day 5", "note": "依班機時間安排。", "detail": "黑門市場早餐或臨空城 Outlet 最後採買，搭車前往關西機場返台。"}]},
+    {"tag": "行前", "color": "ink", "title": "行前檢查與獨旅貼士", "items": [{"name": "網路必備", "badge": "", "note": "手機版「WEST QR 鐵路周遊券」進站需即時連網開啟動態 QR Code（不可用截圖）。", "detail": "建議準備穩定漫遊或 eSIM。"}, {"name": "保暖穿搭", "badge": "", "note": "11 月中下旬關西早晚溫差大（約 8°C～17°C），建議洋蔥式穿法。", "detail": "等好古園夜楓或上六甲山／書寫山時體感更冷：發熱衣＋防風外套＋圍巾。"}, {"name": "預約提醒", "badge": "", "note": "嵐山小火車、保津川遊船或京都熱門夜楓特別拜觀，出發前 1 個月先上網預訂。"}]},
     {tag:"東山",color:"",title:"景點・清水寺・祇園・東山",items:[
       {name:"清水寺",badge:"世界遺產",note:"京都最經典的木造舞台，可俯瞰市區；下坡順走二年坂、三年坂。",detail:"食記資料：6:00 起開放，閉門時間依季節與特別參拜期間而異；成人 500 日圓、中小學生 200 日圓。市巴士「五條坂」或「清水道」站步行約 10 分鐘。熱門景點，建議早點到。",q:"清水寺 京都"},
       {name:"二年坂・三年坂",badge:"老街",note:"石板坡道兩旁是町家商店與甜點茶屋，清水寺下山的順路行程。",detail:"梅園、藤菜美、文之助茶屋、本家西尾八ツ橋等都在這一帶（食記資料）。"},
@@ -745,7 +750,7 @@ var DEST_TABLE=[
   {name:"澳門",titles:{"澳門":"資訊"}},
   {name:"馬來西亞",titles:{"馬來西亞":"資訊"}},
   {name:"韓國",titles:{"韓國":"資訊"}},
-  {name:"京都",titles:{"京都":"資訊"}},
+  {name:"關西",titles:{"關西":"資訊"}},
   {name:"越南",titles:{"越南":"資訊"}}
 ];
 function dests(){
