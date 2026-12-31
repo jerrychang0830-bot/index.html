@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123b45">
+<title>旅遊筆記</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --ink:#123b45; --primary:#0f8b8d; --accent:#ef6f53; --gold:#e6a532;
+    --bg:#f2f6f7; --card:#ffffff; --line:#dde6ea; --muted:#5f7684; --sand:#fbf5ea;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.7; padding-bottom:64px;}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px}
+
+  .citybar{position:sticky;top:0;z-index:1000;background:var(--bg);
+    border-bottom:1px solid var(--line);padding:10px 0}
+  .cities{display:flex;gap:8px;overflow-x:auto;padding:0 16px;max-width:680px;
+    margin:0 auto;scrollbar-width:none}
+  .cities::-webkit-scrollbar{display:none}
+  .ctab{white-space:nowrap;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:999px;padding:7px 16px;font-size:14px;
+    font-weight:700;cursor:pointer}
+  .ctab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ctab.add{border-style:dashed;color:var(--accent);border-color:var(--accent)}
+
+  header{position:relative;color:#fff;padding:32px 0 26px;overflow:hidden}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22px;
+    background:var(--bg);
+    -webkit-mask:radial-gradient(14px at 14px 22px,transparent 98%,#000) repeat-x;
+    mask:radial-gradient(14px at 14px 22px,transparent 98%,#000) repeat-x;
+    -webkit-mask-size:28px 22px;mask-size:28px 22px}
+  .eyebrow{font-size:13px;letter-spacing:.3em;opacity:.85;margin:0 0 4px}
+  h1{margin:0;font-size:50px;font-weight:800;letter-spacing:.06em;line-height:1}
+  .sub{margin:8px 0 0;font-size:15px;letter-spacing:.1em;opacity:.92}
+  .highlight{margin-top:18px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:11px 13px;
+    font-size:13.5px;display:flex;gap:9px;align-items:flex-start}
+  .highlight .dot{color:var(--gold);font-size:17px;line-height:1.3}
+  .hero-in input,.hero-in textarea{width:100%;border:none;border-radius:9px;
+    padding:8px 10px;font-family:inherit;margin-top:8px;
+    background:rgba(255,255,255,.9);color:var(--ink)}
+  .hero-in .h-title{font-size:30px;font-weight:800}
+  .themes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.7);cursor:pointer}
+  .sw.on{outline:2px solid #fff;outline-offset:2px}
+  .del-city{margin-top:12px;border:1px solid rgba(255,255,255,.6);background:transparent;
+    color:#fff;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
+
+  .pills{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px;
+    max-width:680px;margin:0 auto;scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{white-space:nowrap;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:999px;padding:6px 14px;font-size:13.5px;
+    font-weight:600;text-decoration:none}
+
+  #mapbox{height:300px;border-radius:14px;overflow:hidden;margin:16px 0 6px;
+    border:1px solid var(--line);z-index:1}
+  #mapnote{display:none;font-size:13px;color:var(--muted);background:var(--sand);
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0 6px;text-align:center}
+  .maphint{font-size:12px;color:var(--muted);margin:0 0 6px;text-align:right}
+  .numpin{background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .leaflet-popup-content{font-family:inherit;font-size:14px}
+  .leaflet-popup-content a{color:var(--primary);font-weight:700}
+  #maplegend{display:none;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+  .legend-chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .legend-chip i{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+
+  section{margin:22px 0}
+  .s-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+  .s-tag{font-size:11px;font-weight:700;letter-spacing:.16em;color:#fff;
+    background:var(--primary);border-radius:5px;padding:3px 8px}
+  .s-tag.accent{background:var(--accent)}
+  .s-tag.gold{background:var(--gold)}
+  .s-tag.ink{background:var(--ink)}
+  .s-head h2{margin:0;font-size:21px;font-weight:800}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 15px;margin-bottom:10px}
+  .card.hasdetail .read-only{cursor:pointer}
+  .card .name{font-weight:700;font-size:16.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .badge{font-size:11px;font-weight:700;color:var(--accent);
+    border:1px solid var(--accent);border-radius:6px;padding:1px 7px}
+  .caret{margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+  .card .note{margin:5px 0 0;font-size:14px;color:var(--muted)}
+  .detail{display:none;white-space:pre-line;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);
+    font-size:14px;color:var(--ink);line-height:1.75}
+  .card.open .detail{display:block}
+  .card.open .caret{transform:rotate(180deg)}
+
+  .fab{position:fixed;right:16px;bottom:16px;z-index:1200;background:var(--ink);
+    color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:15px;
+    font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.24)}
+  .fab.editing{background:var(--accent)}
+  .toolbar{display:none;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  body.edit .toolbar{display:flex}
+  .tbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;
+    padding:8px 12px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tbtn.warn{color:var(--accent);border-color:var(--accent)}
+  body.edit .card{border-style:dashed;border-color:var(--primary)}
+  .edit-only{display:none}
+  body.edit .edit-only{display:block}
+  body.edit .read-only{display:none}
+  input.f,textarea.f{width:100%;border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-size:14px;font-family:inherit;color:var(--ink);
+    background:var(--sand);margin-top:6px}
+  textarea.f{resize:vertical;min-height:44px}
+  .geo{display:flex;gap:8px}
+  .geo input{flex:1}
+  .mini{border:none;background:transparent;color:var(--accent);font-size:13px;
+    font-weight:700;cursor:pointer;padding:4px 0}
+  .add-item{width:100%;border:1px dashed var(--primary);background:var(--sand);
+    color:var(--primary);border-radius:10px;padding:9px;font-weight:700;cursor:pointer;font-size:14px}
+  .add-sec{width:100%;border:1px dashed var(--accent);background:#fff;color:var(--accent);
+    border-radius:12px;padding:12px;font-weight:700;cursor:pointer;font-size:15px;margin:8px 0 30px}
+  .sec-edit{display:none;gap:8px;align-items:center;margin-bottom:10px}
+  body.edit .sec-edit{display:flex}
+  .del-sec{border:none;background:transparent;color:var(--accent);font-size:20px;cursor:pointer}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;margin:34px 0 10px;padding:0 16px}
+
+  /* ===== v2 導覽：首頁目的地卡片、返回列、收合分類 ===== */
+  .citybar{padding:10px 0}
+  .barin{max-width:880px;margin:0 auto;padding:0 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .brand{font-size:18px;font-weight:800;letter-spacing:.06em}
+  .brand small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:8px}
+  .back{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;
+    padding:7px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  .vchip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+    padding:7px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  .vchip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  #home{max-width:880px;margin:0 auto;padding:16px 16px 20px}
+  .searchbox{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+  .dcard{border-radius:16px;padding:18px 16px;color:#fff;cursor:pointer;min-height:140px;
+    display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .dcard .eb{font-size:11px;letter-spacing:.2em;opacity:.85}
+  .dcard .nm{font-size:30px;font-weight:800;line-height:1.2;margin:2px 0}
+  .dcard .sb{font-size:13px;opacity:.92}
+  .vars{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .vbtn{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.55);color:#fff;
+    border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+  .dcard.addc{background:var(--card);color:var(--accent);border:2px dashed var(--accent);
+    align-items:center;justify-content:center;font-size:17px;font-weight:700;box-shadow:none;min-height:90px}
+  .res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+    margin-top:8px;cursor:pointer}
+  .res b{font-size:15.5px}
+  .res .where{font-size:12px;color:var(--primary);font-weight:700;margin-top:2px}
+  .res .rn{font-size:13.5px;color:var(--muted);margin-top:2px}
+  .rcount{font-size:13px;color:var(--muted);margin:10px 2px 0}
+  body.home .fab,body.home .toolbar{display:none}
+  .secbar{display:flex;gap:8px;margin:16px 0 4px}
+  .secbar button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+    padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer}
+  section{margin:10px 0}
+  .sec-toggle{width:100%;display:flex;align-items:center;gap:10px;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;
+    font-family:inherit;color:var(--ink);text-align:left}
+  .sec-toggle .s-title{flex:1;font-size:17.5px;font-weight:800}
+  .sec-toggle .s-count{font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);
+    border-radius:999px;padding:2px 9px}
+  .sec-toggle .s-chev{color:var(--muted);transition:transform .2s}
+  section.open .sec-toggle{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:10px}
+  section.open .sec-toggle .s-chev{transform:rotate(180deg)}
+  .sec-body{display:none}
+  section.open .sec-body,body.edit .sec-body{display:block}
+  .updated{font-size:12px;color:var(--muted);text-align:right;margin:8px 16px 0}
+</style>
+</head>
+<body>
+
+<div class="citybar"><div class="barin" id="bar"></div></div>
+
+<div id="home"></div>
+
+<div id="cityview" style="display:none">
+<header><div class="wrap hero-in" id="hero"></div></header>
+
+<div class="wrap">
+  <p class="updated" id="updated"></p>
+  <p class="maphint" id="maphint" style="display:none">路線總覽・可捏放縮放・點標記可 Google 導航</p>
+  <div id="mapbox" style="display:none"></div>
+  <div id="maplegend" style="display:none"></div>
+  <div id="mapnote">🗺️ 地圖需要連網才能顯示（清單與介紹離線可看）</div>
+  <div id="app"></div>
+  <button class="add-sec edit-only" onclick="addSection()">＋ 新增分類</button>
+  <div class="toolbar">
+    <button class="tbtn" onclick="save()">💾 儲存變更</button>
+    <button class="tbtn" onclick="document.getElementById('importer').click()">⬆ 匯入</button>
+    <button class="tbtn" onclick="exportJSON()">⬇ 匯出備份</button>
+    <button class="tbtn warn" onclick="resetAll()">↺ 還原預設</button>
+  </div>
+  <input type="file" id="importer" accept="application/json,.json" style="display:none">
+</div>
+</div>
+<footer>點目的地卡片進入・點分類標題展開收合・點店家卡片看詳細<br>資料存在這台裝置・出發前請再查證票價與營業時間</footer>
+
+<button class="fab" id="fab" onclick="toggleEdit()">🔧 編輯</button>
+
+<script>
+"use strict";
+var KEY="travel_hub_v1";
+var mem=null;
+function load(){try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):null;}catch(e){return mem;}}
+function persist(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){mem=o;}}
+
+var THEMES={
+  coast:{name:"海岸綠",ink:"#123b45",primary:"#0f8b8d",accent:"#ef6f53",gold:"#e6a532"},
+  sea:{name:"碧海藍",ink:"#17324a",primary:"#1f6f9c",accent:"#c9512f",gold:"#d99a2b"},
+  forest:{name:"山林綠",ink:"#1c3327",primary:"#2f7d4f",accent:"#d98324",gold:"#c9a227"},
+  sunset:{name:"暮色紫",ink:"#3a2438",primary:"#a8478a",accent:"#ef6f53",gold:"#e6a532"},
+  night:{name:"墨夜藍",ink:"#1a2740",primary:"#3a5a8c",accent:"#d16a4a",gold:"#d9a441"}
+};
+function hexRgba(h,a){var n=parseInt(h.slice(1),16);return"rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";}
+function applyTheme(id){
+  var t=THEMES[id]||THEMES.coast, r=document.documentElement.style;
+  r.setProperty("--ink",t.ink);r.setProperty("--primary",t.primary);
+  r.setProperty("--accent",t.accent);r.setProperty("--gold",t.gold);
+  document.querySelector("meta[name=theme-color]").setAttribute("content",t.primary);
+  document.querySelector("header").style.background=
+    "radial-gradient(120% 90% at 85% 8%,"+hexRgba(t.gold,.5)+", transparent 55%),"+
+    "linear-gradient(135deg,"+t.primary+" 0%,"+t.accent+" 135%)";
+}
+
+function tripCity(){return {eyebrow:"私人行程",title:"私旅・台東",sub:"兩天一夜・自駕",theme:"sunset",
+   highlight:"07:00 大寮捷運站出發（自駕）→ 東隆堂枋山店買龜苓膏 → 大武休息 → 順利約 10:00 抵台東 ・ 住：路得行旅",
+   sections:[
+    {tag:"去程",color:"",title:"第一日・去程",items:[
+      {name:"大寮捷運站 出發",badge:"07:00",note:"自駕，往南迴方向。",detail:"高雄捷運紅線終點站 R3，作為集合出發點，周邊有停車空間。從這裡走台1線轉台9線（南迴）往台東。",lat:22.5760,lng:120.3955,q:"大寮捷運站"},
+      {name:"東隆堂枋山店",badge:"休息",note:"中途休息、買龜苓膏。",detail:"位於台9線（屏鵝公路南下路段、近水底寮）的東隆堂枋山店，招牌龜苓膏，順路南下歇腳補給。",lat:22.2600,lng:120.6560,q:"東隆堂 枋山"},
+      {name:"大武休息（大武之心南迴驛）",badge:"",note:"你寫的「南迴之星」，正式名稱可能是「大武之心南迴驛」，請再確認。",detail:"台9線南段的休息站與地方農創館，可上廁所、補給、看海景，是南迴中繼點。過了這裡再開約1小時左右進台東市。",lat:22.3535,lng:120.8945,q:"大武之心南迴驛"},
+      {name:"抵達台東",badge:"約10:00",note:"路途順利的話。"}]},
+    {tag:"第一日",color:"gold",title:"第一日・台東",items:[
+      {name:"正氣路 台電肉包",badge:"",note:"抵達先吃。",detail:"台東市老字號蒸肉包，皮軟餡實、銅板價，是在地人的早點。賣完為止，建議早點去。（營業時間出發前查證）",lat:22.7568,lng:121.1490,q:"台電蒸肉包 台東"},
+      {name:"中華路 米台目",badge:"中餐",note:"市區在地小吃。",detail:"台東市在地米苔目，湯的、乾的都有，配黑輪、油豆腐，銅板價填肚子剛好。",lat:22.7585,lng:121.1460,q:"米苔目 台東中華路"},
+      {name:"可可娜咖啡 Coconut",badge:"台11線",note:"卑南杉原、富山護漁區旁；台11海線上、接都蘭順路。",detail:"台11線杉原（卑南鄉杉原22號）的南洋風海景咖啡，椰林茅草屋、海景第一排。低消一杯飲料，約 10:00–18:00、週四公休（你去週六 OK）。停車位少，可停旁邊廟埕廣場。",lat:22.8490,lng:121.1960,q:"可可娜咖啡 台東"},
+      {name:"都蘭糖廠",badge:"",note:"台11線往北，文創聚落。",detail:"舊糖廠改建的文創聚落，有工作室、咖啡、選物小店與不定期市集、音樂表演，適合悠閒晃一圈、喝杯咖啡。",lat:22.8830,lng:121.2360,q:"都蘭糖廠"},
+      {name:"路得行旅",badge:"入住",note:"回市區辦理入住。",detail:"台東市區商旅，鄰近鐵花村、觀光夜市，走路覓食方便。房型與是否含早餐請以你的訂房為準。",lat:22.7560,lng:121.1450,q:"路得行旅 台東"},
+      {name:"海濱公園・黃家蔥油餅",badge:"",note:"吃蔥油餅、看海發呆。",detail:"台東海濱公園海景開闊、有自行車道，適合傍晚散步。黃家蔥油餅是在地人氣現煎點心（可加蛋），常要排隊。",lat:22.7600,lng:121.1520,q:"黃家蔥油餅 台東"},
+      {name:"台東四維路夜市（觀光夜市）",badge:"晚餐",note:"第一日晚上吃喝，取代原利嘉晚餐。",detail:"台東觀光夜市（四維路一帶），在地小吃、烤物、飲料多，離路得行旅近、走路或短程車就到，不用開山路。",lat:22.7530,lng:121.1470,q:"台東觀光夜市 四維路"},
+      {name:"返回 路得行旅",badge:"",note:"結束第一天。"}]},
+    {tag:"第二日",color:"accent",title:"第二日・台東＋回程",items:[
+      {name:"明奎早餐店",badge:"早餐",note:"法式吐司；人太多再說（備案待定）。",detail:"台東市在地早餐，招牌法式吐司人氣高，假日常需候位。人太多就啟動備案改別家。",lat:22.7550,lng:121.1470,q:"明奎早餐店 台東"},
+      {name:"台東森林公園・琵琶湖",badge:"",note:"散步、騎車繞湖。",detail:"市區旁的「黑森林」，園內有琵琶湖等湖泊與環湖步道、自行車道，早晨散步或租單車繞一圈很舒服。",lat:22.7605,lng:121.1400,q:"台東森林公園 琵琶湖"},
+      {name:"啟程回高雄",badge:"",note:"走台9／南迴往南。"},
+      {name:"太麻里 華源海岸",badge:"回程①",note:"休息、拍椰林大道與海景。最靠近台東市，先到。",detail:"太麻里華源，南迴公路旁的看海點，有筆直椰林大道與「天空之鏡」水池倒影，是熱門拍照祕境。三站中最北，回程先到這。",lat:22.6670,lng:121.0060,q:"華源海灣 太麻里"},
+      {name:"太麻里福興宮（招財貓土地公）",badge:"回程②",note:"南里街32號，市區順路祈福。比多良先到。",detail:"百年土地公廟，廟旁有2米高招財貓與巨型紅燈籠，號稱全台最萌土地公，可求招財貓御守、買招財貓餅乾。位在太麻里市區（南里街32號），比多良先到。",lat:22.6190,lng:121.0080,q:"太麻里福興宮 招財貓土地公"},
+      {name:"多良車站",badge:"回程③",note:"多良村瀧溪路8-1號，最美海上車站。位置最南，最後到。",detail:"廢站後爆紅的「全台最美車站」，高架月台正對太平洋，可拍火車＋海景與「天使之翼」。現場需付清潔費、假日人多。三站中最南，回程最後到，之後續行南迴回高雄。",lat:22.5200,lng:120.9580,q:"多良車站"},
+      {name:"絲綢咖啡（大溪・看海咖啡）",badge:"回程④·備選",note:"台9線405.6公里處（大溪社區入口、測速相機旁），看海咖啡；只收現金、有室外雅座、提供素食。",detail:"位置比多良更南，回高雄路上最後一段順路歇腳。打烊約 18:00，評價 4.9。",lat:22.4980,lng:120.9520,q:"絲綢咖啡 太麻里 大溪"},
+      {name:"其他",badge:"彈性",note:"視狀況變更。"}]},
+    {tag:"備案",color:"ink",title:"備案・待確認・訂位",items:[
+      {name:"黑人早餐店（第二日早餐備案）",badge:"早餐備案",note:"豐榮路25-1號，5:30–11:00，內用／外帶；明奎人太多就改這家。",detail:"電話 089-330702。台東市在地早餐。",lat:22.7580,lng:121.1430,q:"黑人早餐店 台東 豐榮路"},
+      {name:"初早餐",badge:"早餐備選",note:"台東市早餐店；第二日早餐備選之一。",lat:22.7572,lng:121.1449,q:"初早餐 台東"},
+      {name:"egg 荷包蛋早餐店",badge:"早餐備選",note:"台東市早餐店；第二日早餐備選之一。",lat:22.7647,lng:121.1466,q:"egg荷包蛋早餐店 台東"},
+      {name:"歐巴螞食品（台東伴手禮）",badge:"伴手禮",note:"台東伴手禮品牌，新生路59號；回高雄前或離開台東順路買。",detail:"台東伴手禮領導品牌之一。",lat:22.7514,lng:121.1493,q:"歐巴螞食品 台東 新生路"},
+      {name:"青澤伴手禮（琪瑪酥・燒蝦餅）",badge:"伴手禮",note:"琪瑪酥、燒蝦餅；回高雄前或離開台東順路買。",detail:"鐵花館：台東市鐵花路346號，電話 089-336-698，營業 09:30–22:00；另有正氣門市（台東市正氣路206號）。琪瑪酥有原味、黑糖、海苔、蔥蒜、起司等口味；燒蝦餅口味有鹹蛋黃、辣吼台式、港式鮮味、ㄤ妞洋蔥。營業時間為2022年資料，出發前確認。",q:"青澤伴手禮 台東 鐵花路346號"},
+      {name:"亞豆湯包（台東卑南店）",badge:"路線備選",note:"走市區→卑南太平→接南迴這條路上的湯包備選（不在台11海線）。",detail:"卑南偏內側（22.782, 121.087），往台9南迴方向順路，可當離開台東前的一餐。",lat:22.7823,lng:121.0871,q:"亞豆湯包 台東卑南"},
+      {name:"越南小廚（太麻里午餐備案）",badge:"午餐備案",note:"太麻里泰和村外環路49號，越南菜、平價、只收現金；回程午餐備案。",detail:"約 11:00–15:00，午休後 17:00 再營業，評價 4.7。",lat:22.6100,lng:121.0030,q:"越南小廚 太麻里"},
+      {name:"淳真好食光（太麻里甜點備案）",badge:"甜點備案",note:"太麻里街472號，網美咖啡／點心，只收現金、有室外雅座；打烊約 19:00。",detail:"回程在太麻里想喝咖啡吃甜點的備案，評價 4.7。",lat:22.6120,lng:121.0070,q:"淳真好食光 太麻里"},
+      {name:"回程時間分配",badge:"",note:"華源／土地公／多良三站抓好時間，避免趕路。"}]}
+   ]};}
+
+function tripQingdao(){return {eyebrow:"探親之旅 ・ 2026/12/24–28",title:"私旅・青島",sub:"12/24–28 探親",theme:"night",
+   highlight:"青島探親 ・ 去 12/24 高雄07:35→香港→青島 ・ 回 12/28 青島14:30→香港→高雄21:50 ・ 全程國泰航空 CX・ 住：麥島地鐵站輕居飯店（4晚）",
+   sections:[
+    {tag:"航班",color:"ink",title:"航班・國泰 CX",items:[
+      {name:"高雄 → 香港",badge:"12/24 07:35",note:"CX449",detail:"去程第 1 段。"},
+      {name:"香港 → 青島",badge:"12/24 10:05",note:"CX954（抵青島）",detail:"去程第 2 段，香港轉機。"},
+      {name:"青島 → 香港",badge:"12/28 14:30",note:"CX951",detail:"回程第 1 段。"},
+      {name:"香港 → 高雄",badge:"12/28 21:50",note:"CX448（返高雄）",detail:"回程第 2 段。香港停留較久（青島 14:30 起飛、香港 21:50 才起飛），可在機場用餐休息。"}]},
+    {tag:"住宿",color:"gold",title:"住宿",items:[
+      {name:"青島五四廣場麥島地鐵站輕居飯店",badge:"4 晚",note:"12/24–12/28 入住 4 晚。",detail:"位置：五四廣場／小麥島一帶、近麥島地鐵站，步行可搭地鐵，排周邊景點方便。房型與細節以飯店訂房確認為準。地址：青島市南區彰化路15號。電話：+86-532-88663789。",lat:36.0560,lng:120.4020,q:"青島麥島地鐵站"},
+      {name:"交通指南：膠東機場 → 飯店（地鐵）",badge:"約 55–65 分",note:"膠東機場站搭 8 號線到五四廣場站（約 40 分鐘）→ 轉 2 號線往李村公園方向 3 站，到高雄路站（約 6 分鐘）→ C 出口 → 步行約 7 分鐘到飯店。總票價約 7–8 元人民幣。",detail:"1. 搭 8 號線：在膠東機場站直接上車，往青島北站／五四廣場方向，不用在青島北站提早下車，到五四廣場站下車（約 40 分鐘）。2. 站內轉 2 號線：往李村公園方向搭 3 站，在高雄路站下車（約 6 分鐘）。3. 出站：走高雄路站 C 出口（香港中路南側、台灣路東側），沿香港中路往東走，右轉進彰化路即到飯店，步行約 7 分鐘；這條路線不用過香港中路大馬路，帶行李最順。全程含轉乘與步行約 55–65 分鐘。資料為使用者提供，尚未另行查證，出發前再確認。"},
+      {name:"飯店周邊地鐵站",badge:"2 號線",note:"高雄路站最近，步行約 5–10 分鐘；麥島站較遠，步行約 10–15 分鐘。",detail:"飯店鄰近青島地鐵 2 號線兩座車站。高雄路站：距離約 400–600 公尺，步行約 5–10 分鐘；飯店名稱雖有「麥島地鐵站」，實際距離高雄路站更近，進出最便利。麥島站：在飯店東側，約 900 公尺至 1 公里，步行約 10–15 分鐘。資料為使用者提供，尚未另行查證。"}]},
+    {tag:"D1",color:"",title:"12/24（四）Day 1・抵達・平安夜（近飯店）",items:[
+      {name:"抵達青島",badge:"航班·午後",note:"香港 10:05 起飛，估 13:00–14:00 抵達；打車／地鐵到麥島飯店約 15:30。",detail:"★到飯店已下午，Day1 砍到剛好、輕鬆落地過平安夜。"},
+      {name:"太平角公園（八大關西側）",badge:"近飯店",note:"老洋房咖啡館喝熱紅酒／拿鐵，近飯店、天黑前散步看海。",detail:"在市南東、離麥島飯店近，抵達當天不折騰。",lat:36.0485,lng:120.3495,q:"太平角公園 青島"},
+      {name:"銀魚巷（聖誕限定）",badge:"平安夜",note:"近青島火車站的老巷，聖誕燈飾與微型市集，比大教堂少人；直接當平安夜晚餐＋逛市集。",detail:"12/24 平安夜來最應景；離飯店約 20–25 分車，晚上去剛好。",lat:36.0635,lng:120.3130,q:"銀魚巷 青島"}]},
+    {tag:"D2",color:"gold",title:"12/25（五）Day 2・老城一日（西→北順掃）",items:[
+      {name:"團島農貿市場",badge:"早午餐",note:"最西端先開吃：現炸脂渣＋羊肉湯／現蒸海鮮，最道地的冬日暖味。",detail:"可買海鮮請市場加工攤代料理（見必吃榜『團島劉芳』）。",lat:36.0575,lng:120.2985,q:"團島農貿市場 青島"},
+      {name:"中山路",badge:"老街",note:"百年商業街，德式老建築＋老字號，接棧橋、天主教堂一線。",detail:"老城核心（中山路／大鮑島／教堂／琴嶼路）彼此約 1.5 公里內，全程用走的、不用打車。",lat:36.0665,lng:120.3160,q:"中山路 青島市南"},
+      {name:"大鮑島歷史文化街區",badge:"老城",note:"修復後的里院街區，老青島風情、文創小店與餐飲，鄰劈柴院。",lat:36.0700,lng:120.3150,q:"大鮑島歷史文化街區 青島"},
+      {name:"太興里（里院聚落）",badge:"1914",note:"1914 年的百年里院，就在大鮑島街區內；修繕後成餐飲＋文創藝術聚落，逛＋吃順路。",detail:"你提供的『太興里』查到了：市南大鮑島最具代表性的里院之一，與大鮑島同一區，直接串在一起。",lat:36.0692,lng:120.3158,q:"太興里 青島大鮑島"},
+      {name:"江蘇路基督教堂",badge:"",note:"古堡教堂，冬日枯樹黃牆有北歐冷冽感。",lat:36.0668,lng:120.3222,q:"江蘇路基督教堂 青島"},
+      {name:"琴嶼路咖啡街",badge:"傍晚",note:"連小青島／魯迅公園的海濱小路，看落日、文青小店；棧橋就在旁邊。",lat:36.0580,lng:120.3225,q:"琴嶼路 小青島 青島"},
+      {name:"台東夜市（台東步行街）",badge:"夜",note:"青島最大商圈夜市（市北台東三路），非台灣台東；約 16:00–23:00。",detail:"回程往北順路；海鮮燒烤、鍋包肉、鮮肉餅、山東甜沫。",lat:36.0790,lng:120.3455,q:"台東步行街 青島"}]},
+    {tag:"D3",color:"accent",title:"12/26（六）Day 3・李滄深度（近家）",items:[
+      {name:"海泊河早市",badge:"早",note:"市北北／滄口邊的早市，清晨到中午前最熱鬧，先趕早市買現炸現蒸、吃早點。",detail:"本溪路6號（本溪路與鞍山路交叉口北 40 米），近海泊橋（海慈醫療）地鐵站 C1 口；座標 36.0962, 120.3596。離滄口近、順路接老滄口鍋貼。",lat:36.0962,lng:120.3596,q:"海泊河農貿市場 青島"},
+      {name:"老滄口鍋貼",badge:"午餐",note:"老字號三鮮鍋貼，外酥湯燙、暖身。",lat:36.1630,lng:120.3230,q:"老滄口鍋貼 青島"},
+      {name:"竹子庵公園",badge:"下午",note:"李滄山林遊客極少，竹林終年翠綠、山上道觀清幽。",detail:"在李滄東部山區、稍繞路，冬天冷；想輕鬆可跳過。",lat:36.1520,lng:120.4300,q:"竹子庵公園 青島"},
+      {name:"小叔家家聚",badge:"家聚",note:"白天在李滄，晚間小叔家家聚（暫定就這天，其他天不排）。"}]},
+    {tag:"D4",color:"",title:"12/27（日）Day 4・祈福＋室內避寒（近飯店）",items:[
+      {name:"湛山寺",badge:"上午·祈福",note:"青島市區主要佛寺（1934 年建、非千年），可祈福求平安，有藥師琉璃光塔。",detail:"在市南、近飯店；白天開門，安排上午先去祈福再接海洋世界。",lat:36.0555,lng:120.3625,q:"湛山寺 青島"},
+      {name:"青島極地海洋世界",badge:"上午–午",note:"東海東路、市南東近飯店；室內看白鯨／海豚／企鵝表演，冬天完全不怕冷。",detail:"卡表演場次（出發前查當日場次）；玩半天綽綽有餘。",lat:36.0575,lng:120.4090,q:"青島海昌極地海洋公園"},
+      {name:"一躺咖啡酒吧（Yi Tang Coffee & Pub）",badge:"下午",note:"貓咖網紅店，貓咪溫馴親人、氣氛悠閒，也是影劇取景地周邊。",detail:"近地鐵人民大會堂站（市南、離飯店不遠）；下午擼貓喝咖啡，晚上也有酒吧。",lat:36.0662,lng:120.3830,q:"一躺咖啡酒吧 青島"}]},
+    {tag:"D5",color:"gold",title:"12/28（一）Day 5・悠閒→返程",items:[
+      {name:"飯店附近早餐／咖啡",badge:"上午",note:"麥島／五四廣場周邊，悠閒吃早餐、喝杯咖啡，不排景點。",detail:"當天要趕飛機，行程留白最舒服、不慌。"},
+      {name:"前往膠東國際機場",badge:"中午",note:"提前出發，機場離市區約 1 小時＋車程，預留報到＋香港轉機。"},
+      {name:"返程航班",badge:"14:30 起飛",note:"CX951 青島 14:30→香港。",detail:"建議 11:00 前出發、12:00 前抵達機場。"}]},
+    {tag:"海鮮",color:"accent",title:"必吃・海鮮／名菜",items:[
+      {name:"辣炒蛤蜊＋青島原漿",badge:"經典組合",note:"海鮮配冰啤是青島日常。",detail:"冬天室內熱炒館也有；塑膠袋裝原漿生啤是特色。"},
+      {name:"刀魚（白帶魚）",badge:"冬季時令",note:"帶魚／白帶魚，冬天正是產季、油脂肥美，煎或燉都鮮。",detail:"你問冬天還有嗎——帶魚本就是冬季當令魚，這時候吃剛好。"},
+      {name:"流亭豬腳",badge:"名菜",note:"膠東名菜滷豬蹄，源自城陽流亭，皮Q膠質足、香而不膩。",detail:"青島餐館常見（船歌等也有「流亭豬蹄」），冬天吃暖身下飯。"},
+      {name:"團島劉芳海鮮加工",badge:"海鮮加工",note:"在團島農貿市場買海鮮，交給劉芳這類加工攤代客料理（清蒸／辣炒），最鮮最划算。",detail:"對應 Day2 團島市場，買＋加工一次搞定。"},
+      {name:"開海海鮮餐廳",badge:"聚餐",note:"青島知名海鮮連鎖，主打紅島海鮮與時令海貨，適合聚餐。"},
+      {name:"木滋嗒味（八道菜）",badge:"創新家常",note:"巷弄／居民樓內的現點現做家常菜，有鍋氣、非預製，回頭客多。",detail:"逍遙三路5號，11:00–14:00／17:00–21:00，電話 13026512456。招牌偏麻辣：香辣蟹（常用大閘蟹）、麻辣掌中寶、重慶鴨舌；你不吃辣可點土豆絲、秋葵炒肉。"},
+      {name:"波螺油子（青島本幫菜）",badge:"青島菜",note:"市南區漳州二路50號；主打老青島本幫菜。",detail:"在市南、離飯店一帶不遠，想吃道地青島家常菜可來。",lat:36.0670,lng:120.3830,q:"波螺油子 青島本幫菜 漳州二路"}]},
+    {tag:"麵點",color:"gold",title:"必吃・水餃／麵點",items:[
+      {name:"船歌魚水餃",badge:"招牌",note:"青島魚水餃第一品牌（2009 創立、多家分店）。",detail:"必點鮁魚（綠皮）、墨魚（黑皮）、黃花魚三色水餃，另有三鮮蠣蝦水餃、辣滷鮑魚、蔥香炸大蝦仁、酸辣墨魚蛋湯。點餐像熱炒走到食材看板旁點。閩江路店評價高。"},
+      {name:"鮁魚水餃",badge:"在地必吃",note:"青島招牌，鮁魚＋韭菜＋五花肉，入口清鮮。",detail:"膠東沿海四季盛產鮁魚，當地提親傳統要帶成對鮁魚；船歌或在地小館都有。"},
+      {name:"雙合園（海鮮水餃青島菜）",badge:"老店",note:"青島老字號餃子館，多家分店、除夕也開。",detail:"必點全家福四色水餃（黃花魚／蝦仁／墨魚／鮁魚）、海鮮疙瘩湯；水餃個大餡多，另有炸大排、風味茄條。上清路店等評價高。"},
+      {name:"海鮮麵疙瘩",badge:"暖胃",note:"膠東家常，海鮮＋麵疙瘩煮成熱湯，冬天暖身。",detail:"蛤蜊、蝦等海鮮煮麵疙瘩，鹹鮮暖胃，找在地小館或家常菜館（雙合園也有海鮮疙瘩湯）。"},
+      {name:"三鮮鍋貼",badge:"小吃",note:"山東青島十大小吃，外皮金黃酥脆、湯汁燙口。",detail:"豬肉餡配時蔬，Day3 老滄口鍋貼正好對應。"},
+      {name:"陳師父高密爐包",badge:"小吃",note:"高密風味爐包（底煎脆的水煎包），餡足、底酥。"},
+      {name:"海平餛飩（皮蛋餛飩・逍遙二路店）",badge:"飯店附近",note:"熱門餛飩店，招牌皮蛋餛飩，湯鮮料實；逍遙二路店在飯店附近。"},
+      {name:"海燕奶奶·海鮮鍋貼（八大關店）",badge:"鍋貼",note:"香港西路48號海天 MALL 中心 LG 層；海鮮鍋貼＋特色小吃。",detail:"在市南、香港西路一帶，離飯店近；逛街順便吃。",lat:36.0575,lng:120.3760,q:"海燕奶奶海鮮鍋貼 海天MALL 青島"}]},
+    {tag:"小吃",color:"",title:"必吃・小吃／甜點",items:[
+      {name:"脂渣",badge:"冬日感",note:"5 斤豬肉煉 1 斤，嚼勁像牛肉乾。",detail:"現炸熱脂渣配羊肉湯，市場（如團島農貿市場）最道地。"},
+      {name:"味為先 豆腐腦",badge:"早點",note:"在地豆腐腦（鹹豆花），早餐暖胃。"},
+      {name:"糖球（冰糖葫蘆）",badge:"冬天限定",note:"北方冬天山楂糖葫蘆，糖稀凍硬、又酸又甜又冰。",detail:"冬季街頭常見，很應景。"},
+      {name:"蜜三刀",badge:"小點心",note:"山東傳統糕點，炸後裹糖漿、甜香酥軟，配茶剛好。"},
+      {name:"如意香辣雞架",badge:"名小吃·偏辣",note:"老字號甜辣雞架，肉厚醬濃、拌玉米飯；平價人氣蒼蠅館子。",detail:"你不吃辣要斟酌——招牌是甜辣口。總店市南郓城南路6號，另有新湛一支路15號、豐縣路、廣州路、麥島店等分店（麥島店離你飯店近）。",lat:36.0620,lng:120.3230,q:"如意香辣雞架 郓城南路 青島"}]},
+    {tag:"宵夜",color:"ink",title:"必吃・宵夜",items:[
+      {name:"偉偉野餛飩",badge:"夜宵",note:"你指定的偉偉——在地有名的野餛飩攤，不只餛飩，更是燒烤配扎啤。",detail:"青島人心中的宵夜之神，建議坐戶外。冬天冷，選有暖爐或室內座；地址／時間到當地或問小叔最準。"},
+      {name:"登州支路 胡同炸串",badge:"20年老店",note:"登州路啤酒街一帶的胡同炸串，20 年老店，炸串配啤酒。",detail:"登州路是青島啤酒街、啤酒博物館旁，宵夜氛圍。"},
+      {name:"牛貳油炸社（牛二炸串）",badge:"李滄·1998",note:"李滄人氣老式炸串，1998 創立，傳統裹麵酥脆＋獨門醬料。",detail:"李滄區永安路52-5號，近老滄口／李村商圈；對應 Day3 李滄，宵夜或午後小吃都行。",lat:36.1580,lng:120.3250,q:"牛貳油炸社 永安路 青島"}]},
+    {tag:"咖啡",color:"",title:"咖啡・特色（近飯店）",items:[
+      {name:"Vanillacafe 香草咖啡（銀海大世界店）",badge:"近飯店",note:"飯店附近的咖啡廳，銀海大世界一帶（你說的 V 開頭那間，沒被移除）。",detail:"適合當 Day5 早上『飯店附近咖啡』的落點，或平日想喝杯咖啡就近去。"},
+      {name:"領地咖啡",badge:"李村",note:"李滄區李村商圈青山路（266103）；在李村，跟 Day3 李滄／小叔家、興山路早市、李村夜市同一片。",detail:"排 Day3 或親戚聚餐日在李村時順路喝。",lat:36.1470,lng:120.4330,q:"領地咖啡 李村 青島"},
+      {name:"Coffee Buff",badge:"市北",note:"市北區都昌路3號；離台東步行街一帶不遠。",detail:"排 Day2 傍晚台東夜市前後可順道。",lat:36.0830,lng:120.3560,q:"Coffee Buff 都昌路 青島"},
+      {name:"李想珈（大學路品牌首店）",badge:"市南老城",note:"大學路14-1號，人民會堂地鐵站 B 口步行 270m；在老城文青咖啡街大學路。",detail:"跟 Day2 江蘇路教堂、大學路名人故居一帶超近，逛老城時順路。",lat:36.0660,lng:120.3270,q:"李想珈 大學路 青島"}]},
+    {tag:"市集",color:"gold",title:"市集・早市・夜市（待排入）",items:[
+      {name:"興山路早市",badge:"待排",note:"李滄／李村一帶的早市；跟李村夜市綁一起，等你定親戚聚餐（在李村）的日子再落地。",detail:"確切點出發前用地圖再確認。"},
+      {name:"李村夜市",badge:"待排",note:"李滄向陽路＋樂客城（少山路88號，書院路／京口路口），燒烤配啤酒、小吃多，約到 23:00。",detail:"跟興山路早市同在李村，配親戚聚餐日；若排 Day3 會跟小叔家聚同晚，二選一。"},
+      {name:"彰化路早點店",badge:"早點",note:"彰化路（青島市北、台灣路名區，近台東步行街）的早點店。",detail:"店名待補，或到當地現找。"},
+      {name:"青島理工大學門口夜市",badge:"夜市",note:"大學門口的學生夜市，平價小吃、炸串、烤冷麵一類。",detail:"學生商圈價格實惠、氣氛熱鬧；確切校區與擺攤時間到當地確認。"}]},
+    {tag:"伴手禮",color:"accent",title:"伴手禮・零食（必買）",items:[
+      {name:"高粱飴",badge:"必買",note:"青島／山東名產軟糖，Q軟微甜。",detail:"老牌零食，超市、特產店都有，好帶又好分。"},
+      {name:"鈣奶餅乾",badge:"必買",note:"青食鈣奶餅乾——青島人的童年味，奶香酥脆。",detail:"最經典的青島伴手禮零食之一。"},
+      {name:"山東大煎餅",badge:"必買",note:"超薄超脆、入口即化的煎餅。",detail:"雜糧薄脆、好帶；當地超市或特產店有包裝款。"},
+      {name:"魷魚條／魷魚乾",badge:"必買",note:"海濱城市的海味零食，鹹香耐嚼。",detail:"當地市場、特產店常見。"},
+      {name:"青島喜餅（棋子）",badge:"必買",note:"菱形的小喜餅，家裡稱它「棋子」。",detail:"膠東喜餅／棋子餅，硬式小餅、耐放。品牌或老店名補給我可再加。"}]},
+    {tag:"送禮酒",color:"ink",title:"名酒・送禮（青島買）",items:[
+      {name:"即墨老酒 十年陳釀（國韻／金標・黃酒）",badge:"養生首選",note:"10 年陳釀黃酒，醇厚溫和、微甜不膩，11.5 度不上頭；冬溫夏冰皆宜。送注重養生／少喝烈酒／女性長輩最合適。",detail:"復古青花或暗紅釉瓷瓶禮盒，有文化底蘊。約 ¥150–220／盒。"},
+      {name:"52 度 琅琊台 青雲琅（白酒）",badge:"有面子",note:"預算內經典款，海派柔和、綿甜甘冽、窖香優雅，隔天較不頭痛。送 40–60 歲男性親友有面子。",detail:"深藍＋燙金禮盒，商務高檔感。約 ¥180–260／瓶。"},
+      {name:"38 度 琅琊台 中華貢（白酒）",badge:"低度綿柔",note:"低度白酒明星款，38 度綿柔細膩、不辣喉；適合怕辣、喝酒節制的長輩家聚慢酌。",detail:"正紅或深咖禮盒，沉穩大方。約 ¥160–230／瓶。"},
+      {name:"怎麼挑",badge:"指南",note:"愛喝白酒→青雲琅（要排場）或中華貢（怕辣／節制）；養生・女性長輩・少喝烈酒→即墨老酒十年。"},
+      {name:"哪裡買（近飯店）",badge:"購買點",note:"麥凱樂 B1 超市『山東特產／名酒專區』：即墨老酒 5／10／20 年禮盒＋琅琊台，¥150–280、保正品。備選：永旺東部店（原佳世客，逢年過節貨源最穩）、盒馬鮮生（萬象城店）、香港中路利群煙酒（急用現貨）。",detail:"認明包裝防偽碼、索取發票，優先大型連鎖。都在香港中路一帶、離飯店近。"}]},
+    {tag:"台灣伴手禮",color:"gold",title:"台灣伴手禮・待購（回禮嶗山茶・NT$500 內）",items:[
+      {name:"天仁茗茶 單罐散茶（金萱／凍頂 150g）",badge:"對等回茶",note:"對方送茶、你回茶最對等；大陸長輩認得天仁。約 NT$250–380。",detail:"直營門市直接說「500 內單罐散茶」，指定金萱／凍頂／特級綠茶；別買網路千元大禮盒。要個綠色手提袋。"},
+      {name:"老楊方塊酥 樂遊台灣禮盒",badge:"分量足",note:"手提沉、不甜不膩，純烘烤麥香，長輩接受度高。約 NT$380。",detail:"嘉義老牌、非油炸；官方直營或量販買，避開機場／車站加價店。"},
+      {name:"裕珍馨 奶油小酥餅禮盒（3／6 入）",badge:"喜慶漢餅",note:"台中大甲百年老字號，減糖不黏牙、紅金包裝大氣。約 NT$240–430。",detail:"直營店或百貨專櫃刷全台連線系統。"},
+      {name:"野生烏魚子禮盒（8–10 片）",badge:"有面子",note:"大陸稀有、自帶高級感，撕開即食，配酒配茶都行。約 NT$450–500。",detail:"台北迪化街老店（黃長生／李日勝）；高雄可到三鳳中街找有店面、能開發票的行號。"},
+      {name:"哪裡買（高雄・大寮就近）",badge:"購買點",note:"全聯（大寮區內就有）先看；要一站買齊往鳳山跑——大全聯鳳山店（原大潤發）或萬家福（原家樂福）；天仁單罐散茶到天仁茗茶鳳山門市；烏魚子到三鳳中街年貨街。",detail:"更正：大寮沒有家樂福；大潤發已於 2025/8 併入全聯改名『大全聯』、家樂福量販 2026/7 改名『萬家福』。正常連鎖都明碼標價，按價買即可。"}]},
+    {tag:"提醒",color:"ink",title:"探親・注意事項",items:[
+      {name:"證件",badge:"必備",note:"台胞證等證件出發前確認。"},
+      {name:"禦寒裝備",badge:"重要",note:"長版防風羽絨、發熱衣、防滑靴；毛帽、厚圍巾、手套、口罩。海邊沒戴手套帽子會迅速凍僵。",detail:"12/24–28 平均約 -1°C～6°C，海風強。"},
+      {name:"小叔家家聚",badge:"暫定",note:"暫定 Day3（在李滄／李村那天）晚間家聚，非每天；日期再與小叔確認。"},
+      {name:"行程性質",badge:"參考",note:"每日行程為 AI 建議草案，景點與聖誕市集時間出發前再確認。"}]}
+   ]};}
+
+function tripCoast(){return {eyebrow:"海線一日遊 ・ 台17 海岸線",title:"海線・觀海美食",sub:"高雄台17→台南鹿耳門・一日自駕",theme:"sea",
+   highlight:"大寮出發→左營切台17 ・ 蚵仔寮海鮮代客料理→泡麵土地公→台南黃金海岸→安平老街→鹿耳門 ・ 傍晚回程興達港海岸咖啡夜間收尾",
+   sections:[
+    {tag:"去程",color:"",title:"出發（大寮→台17）",items:[
+      {name:"大寮出發",badge:"上午",note:"自駕，走左營方向切上台17海岸線。",detail:"從大寮上路，經左營接台17（西部濱海公路）一路往北。",lat:22.6086,lng:120.4157,q:"大寮捷運站"}]},
+    {tag:"高雄海線",color:"gold",title:"高雄海線（往北）",items:[
+      {name:"蚵仔寮漁港（海鮮市場代客料理）",badge:"午餐",note:"梓官蚵仔寮漁港，市場買現撈海鮮、旁邊攤位代客料理。",detail:"買＋代煮一次搞定，最鮮最划算。避開辣的、挑清蒸／鹽烤／薑絲最合你口味。",lat:22.7770,lng:120.2620,q:"蚵仔寮漁港 高雄"},
+      {name:"永安烏林投玄德宮（泡麵土地公）",badge:"觀海·拜拜",note:"南台灣第一間泡麵土地公，免費泡麵自由取用＋觀海木棧道。",detail:"永安興達巷67-5號、近興達港，主祀福德正神；旁邊販賣部可買泡麵、發財金。開車前往方便、有免費停車。",lat:22.8250,lng:120.1930,q:"永安烏林投玄德宮 泡麵土地公"}]},
+    {tag:"備選",color:"ink",title:"備選・梓官彌陀餐飲",items:[
+      {name:"品銘蛋糕 梓官店",badge:"蛋糕",note:"梓官的蛋糕店，位在蚵仔寮漁港南側，直線約 5 公里。",detail:"營業時間與招牌品項出發前查證。",lat:22.727278,lng:120.2557127,q:"品銘蛋糕 梓官店"},
+      {name:"餘香咖啡",badge:"咖啡",note:"高雄彌陀・梓官一帶的咖啡店（依地圖座標），離蚵仔寮漁港直線約 3 公里。",detail:"營業時間與招牌品項出發前查證。",lat:22.7613093,lng:120.2343781,q:"餘香咖啡"},
+      {name:"品馨牛排 彌陀總店",badge:"牛排",note:"彌陀的牛排店（總店）。",detail:"營業時間與菜單出發前查證。",lat:22.7844544,lng:120.2436201,q:"品馨牛排 彌陀總店"}]},
+    {tag:"台南海線",color:"accent",title:"台南海線（鹿耳門一帶）",items:[
+      {name:"台南黃金海岸",badge:"觀海",note:"台南南區海岸線，沙灘＋自行車道，看海放空。",detail:"傍晚夕陽有名，但你今天傍晚要留給茄萣海岸咖啡，這裡白天路過看海即可。",lat:22.9450,lng:120.1600,q:"台南黃金海岸"},
+      {name:"安平老街（延平街）",badge:"老街美食",note:"台灣最老街，蝦餅、蜜餞、豆花、蚵嗲等小吃；周邊安平古堡、劍獅埕。",detail:"下午逛街吃小吃，順遊安平樹屋、定情碼頭德陽艦、大魚的祝福裝置藝術。",lat:23.0010,lng:120.1610,q:"安平老街 延平街"},
+      {name:"鹿耳門（天后宮）",badge:"終點",note:"路線最北的終點，鹿耳門天后宮／聖母廟一帶，媽祖信仰重鎮。",detail:"鹿耳門溪口是鄭成功登陸處；天后宮、鎮門宮、聖母廟可擇一。到這裡折返往南回程。",lat:23.0470,lng:120.1300,q:"鹿耳門天后宮"}]},
+    {tag:"夜間回程",color:"night",title:"傍晚回程・夜間收尾",items:[
+      {name:"興達港海岸咖啡（三清宮旁）",badge:"夜間收尾",note:"茄萣興達港三清宮周邊一排海岸咖啡，吹海風、看夜景、有駐唱。",detail:"★夜間才開：平日約 17:00 後、假日約 15:30 後到凌晨。回程往南經茄萣剛好天黑，收尾剛好。每人低消約 100 元、蚊子多帶防蚊。",lat:22.8270,lng:120.1900,q:"興達港海岸咖啡 茄萣"},
+      {name:"回大寮",badge:"",note:"喝完咖啡沿台17／台1往南回大寮，結束一日。"}]},
+    {tag:"屏東延伸",color:"gold",title:"屏東南下半日路線（不在北上路線上）",items:[
+      {name:"建議順序",badge:"路線",note:"大寮 → 大茉莉農莊 → 福爾摩莎可可農場 → 枋寮椰們海景餐廳 → 珈琲朗 → 樹下餐桌 → 回大寮。",detail:"依地圖座標排的由北往南順序，兩段直線距離約：大寮→大茉莉 23 公里、→可可農場 14 公里、→椰們 32 公里、→珈琲朗 12 公里、→樹下餐桌 2 公里，回大寮約 47 公里。這是直線距離，實際車程會更長，以導航為準；各店營業時間出發前先查。"},
+      {name:"大茉莉農莊（官方商家）",badge:"走走看看",note:"屏東的農莊，可以走走看看。位置依地圖座標在大寮東北方，距大寮直線約 23 公里。",detail:"門票、營業時間、有沒有餐飲出發前查證。",lat:22.7765988,lng:120.5452373,q:"大茉莉農莊"},
+      {name:"CACAO FARM FORMOSA 福爾摩莎可可農場",badge:"走走看看",note:"屏東的可可農場，可以走走看看。位置依地圖座標在大寮東側，距大寮直線約 17 公里。",detail:"是否需要預約、導覽與營業時間出發前查證。",lat:22.6505311,lng:120.5768153,q:"CACAO FARM FORMOSA 福爾摩莎可可農場"},
+      {name:"枋寮椰們海景餐廳 Pi coconut",badge:"海景",note:"個人覺得海景好看。位在屏東枋寮（依地圖座標），在大寮南邊，距大寮直線約 32 公里。",detail:"營業時間與菜單出發前查證。",lat:22.3664627,lng:120.5914421,q:"枋寮椰們海景餐廳Pi coconut"},
+      {name:"珈琲朗 Coffee Lounge",badge:"咖啡",note:"屏東枋山一帶的咖啡店（依地圖座標），和樹下餐桌相距不遠，可排在同一趟。",detail:"營業時間與招牌品項出發前查證。",lat:22.2620177,lng:120.6508939,q:"珈琲朗 Coffee Lounge"},
+      {name:"樹下餐桌",badge:"餐廳",note:"屏東枋山一帶的餐廳（依地圖座標）。在大寮南邊，距大寮直線約 47 公里，是這條路線最南端。",detail:"營業時間與菜單出發前查證。",lat:22.2529958,lng:120.6720146,q:"樹下餐桌"}]},
+    {tag:"提醒",color:"ink",title:"注意事項",items:[
+      {name:"飲食",badge:"",note:"這條線海鮮多；代客料理點清蒸／鹽烤／薑絲，避開辣的最合口味。"},
+      {name:"海岸咖啡時段",badge:"重要",note:"海岸咖啡是傍晚才開，別白天跑去；排在回程夜間收尾。"},
+      {name:"現金與停車",badge:"",note:"漁港、海產攤、海岸咖啡多收現金，帶足現金；泡麵土地公、漁港皆有停車。"}]}
+   ]};}
+function seed(){return{active:0,updated:"2026-12-16",cities:[
+  {eyebrow:"TAITUNG ・ 台灣東海岸",title:"台東",sub:"太平洋・稻浪・慢活",theme:"coast",
+   highlight:"2026 台灣國際熱氣球嘉年華 ・ 7/4–8/20 鹿野高台 ・ 每週二公休 ・ 晨場 05:30–07:00／午場 17:00–18:30",
+   sections:[
+    {tag:"海線",color:"",title:"海線景點",items:[
+      {name:"小野柳（富岡地質公園）",badge:"",note:"奇岩海蝕地形，天氣好可遠眺綠島。"},
+      {name:"加路蘭海岸",badge:"查證",note:"裝置藝術＋海景；2026 因工程可能暫停，出發前查一下。"},
+      {name:"三仙台",badge:"日出",note:"八拱跨海步橋，看日出的經典點。"},
+      {name:"都歷海灘",badge:"",note:"退潮時的「天空之鏡」倒影超好拍。"},
+      {name:"水往上流",badge:"",note:"視覺錯位奇景，路過順遊。"},
+      {name:"多良車站",badge:"必拍",note:"全台最靠海車站，火車與太平洋同框。"},
+      {name:"月光小棧｜女妖在說畫藝廊暨咖啡屋",badge:"整修中",note:"目前整修中，出發前留意開放時間。都蘭山腰的日式木造老屋，可看太平洋海景。",detail:"Moonlight Inn／The Other Woman Gallery w. Coffee Shop。台東縣東河鄉46鄰20號，電話 08-953-0012。前身是都蘭林場招待所，一樓為畫藝廊與咖啡區，二樓保留電影《月光下，我記得》拍攝場景（入內需穿拖鞋）。舊資料營業時間為週一、二、四、五、六 11:00–17:00、週三週日休；整修期間以實際公告為準。",q:"月光小棧 東河鄉"}]},
+    {tag:"山線",color:"gold",title:"山線・縱谷",items:[
+      {name:"伯朗大道／金城武樹（池上）",badge:"",note:"筆直稻浪大道，清晨或傍晚最舒服，可租單車。"},
+      {name:"鹿野高台",badge:"熱氣球",note:"嘉年華主場，也玩飛行傘。"},
+      {name:"初鹿牧場",badge:"親子",note:"餵動物、滑草、喝現擠鮮奶。"},
+      {name:"知本國家森林遊樂區",badge:"",note:"森林步道與泡腳池，07:30–17:00。"},
+      {name:"原生應用植物園",badge:"",note:"被羊群包圍，門票含藥草火鍋吃到飽。"},
+      {name:"知本溫泉忠義堂",badge:"泡湯",note:"藏在寺廟內的個人湯屋，磨石子浴缸、出水量大；隨喜樂捐（約每人100元）。",detail:"台東縣卑南鄉龍泉路32號。07:30–20:30。自備毛巾、現場候位不接受預約，人多要排隊；禁止攜帶寵物；內有飲水機，可自備保溫瓶。湯屋2023年8月整修重新開放，寺廟另一半園區仍在施工；出發前再查證。",q:"知本忠義堂 台東 龍泉路32號"},
+      {name:"望園觀景茶坊",badge:"夜景",note:"原始部落隔壁，可帶外食；吃完晚餐上來泡茶看夜景。",detail:"位在卑南鄉利嘉山半山腰（東52鄉道），竹圍磚造建築、有包廂，可遠眺台東市區夜燈。電話 0921-039945（2019年資料），營業 18:00–01:00；茶葉、飲食可自帶，店內也賣茶與小點，僅收茶水費（金額未查到）。確切地址資料互相矛盾，導航請以 Google 搜尋店名為準。",q:"望園觀景茶坊 台東"}]},
+    {tag:"市區",color:"ink",title:"台東市區",items:[
+      {name:"海濱公園／森林公園",badge:"",note:"騎車看海，市區最好放空的地方。"},
+      {name:"鐵花村・鐵道藝術村",badge:"夜晚",note:"音樂聚落與慢市集，晚上很有氣氛。"},
+      {name:"台東美術館",badge:"",note:"全台首座自然主題美術館，週一休。"},
+      {name:"正氣路夜市／觀光夜市",badge:"",note:"在地小吃集散地。"}]},
+    {tag:"美食",color:"accent",title:"必吃美食",items:[
+      {name:"池上便當",badge:"經典",note:"木盒稻香飯，池上必吃。"},
+      {name:"東河包子",badge:"",note:"環島客必買路邊名物。"},
+      {name:"榕樹下米苔目・寶桑豆花",badge:"老味道",note:"在地人從小吃到大的市區小吃。"},
+      {name:"藍蜻蜓／阿鋐炸雞",badge:"雙雄",note:"台東鹽酥雞兩大門派。"},
+      {name:"富岡漁港海鮮",badge:"",note:"現撈旗魚、鬼頭刀，鮮度取勝。"},
+      {name:"聖鴨肉專賣店",badge:"鬧著玩推薦",note:"鬧著玩 YouTube 頻道有去拍鴨肉系列，超推。基本上不太吃米台目，覺得幾乎沒有小時候的味道了，鴨肉更值得吃。",detail:"店名「聖鴨肉專賣店」，位置在台東市區（Google 座標 22.7525854, 121.1526346）。地址與營業時間我沒查到可靠資料，出發前請在 Google 地圖確認。",q:"聖鴨肉專賣店 台東"},
+      {name:"健康果汁",badge:"鬧著玩推薦",note:"鬧著玩 YouTube 頻道有去拍，很推。切現打、不加糖水冰的果汁老店。週六、日公休。",detail:"台東市傳廣路159號，電話 08-934-7629。10:00–21:00，週六、日休（食尚玩家報導，出發前確認）。隱藏版「酪梨蜂蜜牛奶」要向老闆娘指定。",q:"健康果汁 台東 傳廣路159號"},
+      {name:"北平半畝園",badge:"老店",note:"北方麵食老店；刀削麻醬涼麵、牛肉餡餅、蔥油餅。",detail:"台東市中正路184號，電話 089-346530。11:00–14:00、17:00–20:30，公休日未查到。價位約20–100元（資料為2015年食記，價格與時間可能已變，出發前先確認）。刀削麵現場削製，口感Q彈。",q:"北平半畝園 台東 中正路184號"},
+      {name:"阿明現宰羊肉",badge:"宵夜",note:"每日現宰羊肉；羊肉爐、羊肉麵線、沙茶羊肉。國中同學開的店，去吃可以不用特別說。",detail:"台東市中正路103號，電話 08-934-5990。17:00–23:55，是台東少數能吃宵夜的店。羊肉爐約450元一鍋（原味／當歸），沙茶羊肉約180元，羊肉麵線大碗約80元；價格以現場菜單為準，公休日未查到。",q:"阿明現宰羊肉 台東 中正路103號"},
+      {name:"江波 Jumpo Cuisine",badge:"限時營業",note:"都蘭巷弄的中南美洲街頭料理，營業時間請看 IG。以前合作過兩次的攝影師開的，好吃，一個月可能只開兩天。",detail:"IG：instagram.com/jumpocuisine。地址（食記資料）台東縣東河鄉289號，電話 0977-628-828。座位多在戶外。人氣品項：古巴牛肉麵包三明治、江波辣燉肉脆餅、鬼頭刀脆薯、經典辣味塔可。營業日不固定，出發前一定先看 IG 限時動態。",q:"江波 Jumpo Cuisine 東河鄉"},
+      {name:"龍過脈貨櫃屋阿朱牛肉麵",badge:"初鹿",note:"藏在大樹下的貨櫃屋牛肉麵。高中同學（雷諾）開的店，他可能已經不記得你了。",detail:"臺東縣卑南鄉明峰村68號，電話 0985-298-452。食記資料營業 11:00–16:00，公休日未查到；先電話確認再去。以貨櫃屋當廚房，戶外樹蔭棚架座位，環境樸實。品項有紅燒牛肉麵、紅燒排骨麵、水餃、滷味拼盤。位在卑南往初鹿牧場的山路旁。",q:"龍過脈貨櫃屋阿朱牛肉麵 卑南鄉明峰村68號"},
+      {name:"拼經濟海鮮店",badge:"熱炒",note:"平價海鮮熱炒，門口擺當天漁獲可現場挑；份量足、上菜快，只收現金。",detail:"台東市四維路三段200號，電話 089-238-225。16:00–23:00，公休日未查到。招牌：鹽酥龍珠、小卷、川燙蝦、生魚片、炒飯；會招待青菜。價格為2022年食記（龍珠約250、川燙蝦約300），以現場為準。門口車位少，可能要找路邊停。",q:"拼經濟海鮮店 台東 四維路三段200號"},
+      {name:"原始部落山地美食",badge:"部落夜景",note:"利嘉山上的原住民風味餐，桶烤雞、烤魚、石板烤肉，邊吃邊看夜景；有原民舞蹈表演。朋友多時會一起去吃。",detail:"台東縣卑南鄉利嘉村利嘉路689巷19號，電話 089-380473／089-380478，訂位 0920-380473（每天12:00後撥）。食記資料：平日 15:30–23:00、假日 15:00–23:00，假日客滿會分時段限時用餐。舞蹈表演平時多為假日，暑假與過年每日有，場次看現場；請出發前電話確認。桶烤全雞、烤魚需先預訂（現點要等40分鐘以上）；假日建議提前1–2週訂位。另有鹹魚拌飯、涼拌過貓、山蘇、羊奶樹頭燉排骨湯。（資料為2017年，價格與時間以店家為準）",q:"原始部落山地美食 台東 利嘉路689巷19號"},
+      {name:"知本黑松羊肉爐",badge:"羊肉爐",note:"知本溫泉區的羊肉爐；羊騷味較淡、湯頭不油膩。每週三公休。",detail:"台東市知本路三段144之2號，電話 08-951-2477。11:00–13:30、16:30–20:00，週三公休；每人約200–400元；有冷氣與停車場，圓桌座位。推薦羊肉爐、炸蚵仔酥、炒三鮮、小魚爆炒山蘇。可與知本溫泉忠義堂順路安排。",q:"黑松羊肉爐 台東 知本路三段144之2號"},
+      {name:"七里香水煎包",badge:"宵夜",note:"台東市區巷弄裡的水煎包與滷味。巨無霸水煎包 25 元一顆，餡有高麗菜、豬肉末、冬粉，淋自製甜辣醬。",detail:"台東市正氣路385巷7號。食尚玩家報導：週二至日 15:30–23:30，週一公休；滷味 17:00 後才開始供應，營業到近午夜，可當宵夜。報導日期不明，價格與時間出發前先確認。",q:"七里香水煎包 台東 正氣路385巷7號"}]},
+    {tag:"夜生活",color:"ink",title:"台東夜生活",items:[
+      {name:"康杯_COMEBACK（台東酒吧）",badge:"酒吧",note:"還沒去過。從路得行旅台東1館走路就能到。主理人應該是五謙（台東夜生活 IG 網紅）。茶酒特調為主，兩層樓、服務親切，新手也適合。",detail:"IG：instagram.com/comeback_taitung；主理人五謙（Meng ching）IG：instagram.com/mmch5000。台東市福建路217號，電話 08-931-0857。營業 20:00–03:00，週五、六到 04:00（2022年資料）。特調酒名多取自歌名，約300元一杯；招牌有「春風十里」（紅烏龍茶酒）、「關於小熊」（蜜香紅茶，酒精較低）。酒點主要是炸物，建議先吃飽再去。價格與營業時間出發前先確認。",q:"康杯 COMEBACK 台東 福建路217號"},
+      {name:"Kasa 酒吧 Bar／咖啡 Café",badge:"酒吧",note:"以前是我認識的一位外籍教師創建，從廢棄老屋改建、一手包辦。現在應該已經轉手了。",detail:"現況不確定，去之前先確認還有沒有營業、經營者是不是換了。位置依地圖座標在台東市區。",lat:22.7523823,lng:121.1532543,q:"Kasa 酒吧Bar/咖啡Café 台東"},
+      {name:"台東藍色愛情海",badge:"海景",note:"滿有特色的冷門餐廳，以前住台東時去過一兩次。晚上去可以聽海、看海邊夜色。",detail:"入口不太好找，建議用地圖導航。營業時間出發前先確認。",lat:22.7909488,lng:121.1849867,q:"台東藍色愛情海"}]},
+    {tag:"名產",color:"gold",title:"台東名產・伴手禮",items:[
+      {name:"封仔餅",badge:"傳統糕餅",note:"台東最經典的中式糕餅，用紅紙包成一條（一封）；內餡有綠豆沙、芋頭或肉餅。",detail:"推薦協興珍餅店、佳香味餅店。"},
+      {name:"寒單餅",badge:"傳統糕餅",note:"外型討喜，內餡包綠豆沙＋麻糬，口感豐富。"},
+      {name:"地瓜酥",badge:"人氣零食",note:"片片酥脆卻不油膩，看劇／開車小零嘴。",detail:"楊記家傳地瓜酥、連城記地瓜酥是排隊名店。"},
+      {name:"琪瑪酥",badge:"人氣零食",note:"酥軟、香氣濃郁，有原味、海苔等口味。",detail:"青澤的熱銷品項（鐵花館、正氣門市都買得到）。"},
+      {name:"燒蝦餅",badge:"人氣零食",note:"青澤的回購率第一名零食，香酥脆；口味有鹹蛋黃、辣吼台式、港式鮮味、ㄤ妞洋蔥。",detail:"官網每款約180元（官網價，以門市為準）。"},
+      {name:"手工麻糬",badge:"保存期短",note:"東部米質優、軟Q；★保存期很短，接近回程再買、盡快吃完。",detail:"陳記麻糬、杉原陳家麻糬；陳記有限定的旗魚酥鹹口味麻糬。"}]},
+    {tag:"提醒",color:"",title:"交通・提醒",items:[
+      {name:"怎麼到台東",badge:"",note:"台鐵普悠瑪／自強，台北約 3.5 小時；或飛台東機場。"},
+      {name:"市區到景點",badge:"",note:"距離遠、班次少，建議租車或包車。"},
+      {name:"行程安排",badge:"",note:"山線、海線分天走，一天一線較不趕。"},
+      {name:"熱氣球",badge:"",note:"晨場人多提早到；光雕日期看官網。"}]}
+   ]},
+  {eyebrow:"QINGDAO ・ 中國山東",title:"青島",sub:"紅瓦・綠樹・碧海・啤酒",theme:"sea",
+   highlight:"青島國際啤酒節 ・ 每年約 7 月中–8 月中（2026 第36屆為 7/17–8/15）・ 主場金沙灘啤酒城，另有嶗山、老城會場 ・ 多數場地免費",
+   sections:[
+    {tag:"老城",color:"",title:"老城・地標",items:[
+      {name:"棧橋",badge:"地標",note:"百年海上長橋與回瀾閣，青島招牌。"},
+      {name:"八大關",badge:"必逛",note:"萬國建築博覽，花石樓、公主樓；地鐵3號線匯泉廣場站。"},
+      {name:"聖彌額爾天主教堂",badge:"",note:"中山路旁德式雙塔，內部門票約 ￥10。"},
+      {name:"中山路步行街",badge:"",note:"老城主街，逛街配街頭小吃。"},
+      {name:"信號山公園",badge:"",note:"旋轉觀景台俯瞰整片紅瓦老城。"},
+      {name:"小魚山公園",badge:"日落",note:"360° 看棧橋老城，傍晚最美；地鐵3號線大學路站。"}]},
+    {tag:"海濱",color:"gold",title:"海濱・自然",items:[
+      {name:"第二海水浴場",badge:"",note:"老城最有名的沙灘。"},
+      {name:"小麥島公園",badge:"打卡",note:"人稱「青島小墾丁」，海景日落、野餐超好拍。"},
+      {name:"五四廣場・奧帆中心",badge:"",note:"新城地標「五月的風」與帆船基地。"},
+      {name:"嶗山",badge:"一整天",note:"海岸線唯一破千米的山、道教聖地，要留一天。"}]},
+    {tag:"啤酒",color:"accent",title:"啤酒・文化",items:[
+      {name:"青島啤酒博物館",badge:"試飲",note:"1903 德建酒廠原址，參觀含試飲。"},
+      {name:"啤酒節三大會場",badge:"季節",note:"金沙灘（西海岸）／嶗山／老城，7 月中–8 月中。"},
+      {name:"原漿啤酒",badge:"必試",note:"塑膠袋裝生啤是青島日常。"}]},
+    {tag:"美食",color:"accent",title:"必吃美食",items:[
+      {name:"海鮮（蛤蜊・扇貝・大蝦）",badge:"",note:"清蒸或炭烤原味，配冰啤。"},
+      {name:"鍋貼",badge:"名小吃",note:"皮脆多汁，青島經典。"},
+      {name:"王姐燒烤（中山路）",badge:"",note:"街頭燒烤，魷魚、里脊必點。"},
+      {name:"排骨米飯",badge:"在地",note:"青島人的家常經典味。"},
+      {name:"嶗山可樂",badge:"嚐鮮",note:"帶草藥味的在地汽水。"}]},
+    {tag:"提醒",color:"",title:"交通・提醒",items:[
+      {name:"台灣往返",badge:"",note:"直飛約 2 小時，入境需備台胞證。"},
+      {name:"市區交通",badge:"",note:"地鐵 3 號線串起老城主要景點。"},
+      {name:"行動支付",badge:"",note:"先綁好支付寶／微信支付，現金幾乎用不到。"},
+      {name:"天氣",badge:"",note:"夏季避暑舒適，但海邊風大，防曬防風都帶。"}]}
+   ]},
+  tripCity(),
+  tripQingdao(),
+  tripCoast(),
+  macauCity(),
+  malaysiaCity(),
+  koreaCity(),
+  kyotoCity(),
+  tohokuCity(),
+  vietnamCity()
+]};}
+
+function vietnamCity(){return {eyebrow:"VIETNAM ・ 越南",title:"越南",sub:"峴港・會安・咖啡・街頭美食",theme:"sea",
+   highlight:"貨幣：越盾 VND ・ 目前收錄：峴港（美溪沙灘與市區）、會安古鎮 ・ 美食咖啡廳優先",
+   sections:[
+    {tag:"簽證",color:"ink",title:"簽證・電子簽證（E-Visa）辦理步驟",items:[
+      {name:"先確認：台灣護照要辦簽證",badge:"出發前 2–3 週",note:"自行線上申請電子簽證最省錢：單次入境 25 美元（約 NT$800），建議出發前 2–3 週申請。",detail:"多次入境 50 美元，最長可停留 90 天；發卡銀行可能另收海外交易手續費（funliday 2026 資料）。富國島直飛可免簽 30 天，但只限全程停留島上，免簽入境後不能直接前往本土城市。這趟去峴港，要辦電子簽證。"},
+      {name:"步驟 1・準備電子檔資料",badge:"",note:"護照個人資料頁彩色掃描檔、白底大頭照電子檔、越南第一晚住宿的英文名稱與地址。",detail:"護照：效期須自入境日起算 6 個月以上，JPG/PNG，無反光、不裁切。大頭照：6 個月內、白底、4x6 cm、不戴眼鏡、露眉耳。住宿：可填第一晚峴港飯店。"},
+      {name:"步驟 2・到官方網站填表",badge:"認明 .gov.vn",note:"官方網站是 evisa.gov.vn（越南公安部出入境管理局），網址結尾一定是 .gov.vn。切勿誤入高價代辦網站。",detail:"點選 E-visa 申請並勾選確認條款；依序上傳大頭照與護照頁，填寫個人基本資料，入境口岸選 Da Nang Int Airport，再填出境口岸。",q:"evisa.gov.vn"},
+      {name:"步驟 3・核對資料並刷卡",badge:"送出前再核對",note:"送出後會拿到申請代碼（Registration Code），務必截圖保存；用信用卡線上支付 25 美元。",detail:"刷卡後無論核准與否都不退費，送出前務必確認護照號碼與英文拼音完全正確。"},
+      {name:"步驟 4・查進度並列印紙本",badge:"印 2 份",note:"付款後約 3–5 個工作天（遇假日順延），用申請代碼、Email 與生日到官網「E-visa search」查詢。",detail:"狀態顯示核准（Granted）後下載 PDF 並列印，建議印 2 份備用；抵達峴港機場時連同護照交給移民官查驗。外交部領事事務局資料列的審核時間是 3–7 個工作天，時間排寬一點比較保險。"}]},
+    {tag:"通關",color:"ink",title:"通關・單人安全快速通關 3 招",items:[
+      {name:"1・出發前雙重核對 E-Visa",badge:"印 2 份",note:"收到核准的 PDF 後，逐字核對護照號碼、英文姓名、有效日期是否與護照完全一致，並印出 2 份紙本隨身攜帶。"},
+      {name:"2・準備備查文件（以防萬一）",badge:"",note:"把回程電子機票與飯店訂房確認信存進手機（或印一份帶著），海關詢問停留天數或住宿地點時直接出示。"},
+      {name:"3・保持自然微笑、不主動夾錢",badge:"",note:"通關時把護照加紙本 E-Visa 遞給海關官員，脫下帽子與墨鏡，配合拍照與按指紋即可。",detail:"不要自己在護照裡夾鈔票。"}]},
+    {tag:"必吃",color:"accent",title:"必吃・峴港（美溪沙灘與市區）",items:[
+      {name:"Mì Quảng Bà Mua（美溪）",badge:"廣南麵",note:"必點廣南麵（綜合或鮮蝦豬肉口味）。評價兩極，Google 3.6。",detail:"地址：05 Mỹ Khê 5, An Hải, Đà Nẵng。營業 06:00–21:30。約 45,000–75,000 VND（約 NT$60–100）。Google 評分 3.6（466 則）。另有其他分店（如 153 Võ Văn Kiệt），訂位或導航前先確認分店地址。",q:"Mì Quảng Bà Mua 05 Mỹ Khê 5 Đà Nẵng"},
+      {name:"Cộng Cà Phê（An Thượng 店）",badge:"咖啡",note:"必點椰子咖啡冰沙（Cốt Dừa Cà Phê）。在美溪 An Thượng 一帶。",detail:"地址：An Thượng 6 Hoàng Kế Viêm, Đà Nẵng。營業 07:30–23:30。約 55,000–65,000 VND（約 NT$75–90）。Google 評分 4.3（731 則）。部分評論提到某些分店只收現金，備越盾現金。",q:"Cộng Cà Phê An Thượng 6 Hoàng Kế Viêm Đà Nẵng"},
+      {name:"Cộng Cà Phê（漢江河畔店）",badge:"咖啡",note:"必點椰子咖啡冰沙。在漢江河畔的市區，不在美溪沙灘。",detail:"地址：98-96 Bạch Đằng, Hải Châu, Đà Nẵng。營業 07:00–23:30。約 55,000–65,000 VND（約 NT$75–90）。Google 評分 4.1（10,269 則）。部分評論提到某些分店只收現金，備越盾現金。",q:"Cộng Cà Phê 98-96 Bạch Đằng Hải Châu Đà Nẵng"}]},
+    {tag:"必吃",color:"accent",title:"必吃・會安古鎮",items:[
+      {name:"Bánh Mì Phượng",badge:"法包",note:"法包名店。必點綜合招牌法包（#3 Bread Mixed）或烤豬肉肝醬法包。",detail:"地址：2b Phan Châu Trinh, Hội An。營業 06:30–21:00。約 35,000–50,000 VND（約 NT$45–65）。Google 評分 4.3（17,013 則）。",q:"Bánh Mì Phượng 2b Phan Châu Trinh Hội An"},
+      {name:"Faifo Coffee",badge:"屋頂咖啡",note:"古鎮屋頂咖啡。必點粉紅鹽起司咖啡（Faifo Special）或蛋咖啡（Egg Coffee）；三樓露台可俯瞰黃牆黑瓦屋頂，原文建議傍晚夕陽時分前往。",detail:"地址：130 Trần Phú, Old Town, Hội An。營業 07:30–21:00。約 50,000–70,000 VND（約 NT$70–95）。Google 評分 4.1（4,050 則）。",q:"Faifo Coffee 130 Trần Phú Hội An"}]},
+    {tag:"提醒",color:"gold",title:"行前提醒",items:[
+      {name:"會安古鎮門票",badge:"待查證",note:"進入會安古鎮核心區需購買古鎮門票，120,000 VND。",detail:"取自 Google 回覆，未查證，出發前確認價格與購票方式。"},
+      {name:"備越盾現金",badge:"",note:"部分 Google 評論提到 Cộng Cà Phê 某些分店只收現金。"},
+      {name:"資料來源與核對",badge:"",note:"地址、營業時間、評分為 Google 地點資料（2026/11/27 核對）。",detail:"必點與價位取自 Google 回覆，未重新查證，出發前再確認。"}]}
+   ]};}
+
+function macauCity(){return {eyebrow:"MACAU ・ 中國澳門特別行政區",title:"澳門",sub:"葡式風情・世界遺產・美食・不夜城",theme:"night",
+   highlight:"貨幣：澳門元 MOP（港幣通用，人民幣 1:1 計） ・ 台灣護照／台胞證免簽 30 天 ・ 本島、氹仔、路環三區",
+   sections:[
+    {tag:"本島",color:"",title:"景點・澳門半島",items:[
+      {name:"議事亭前地",badge:"起點",note:"歷史城區中心，葡式碎石地與歐式建築，可步行到大三巴；周邊美食與手信店多。",detail:"逛歷史城區的起點。巴士：3、4、6、8A、18A、19、26A、33、N1A、18（食記資料，以現場為準）。"},
+      {name:"大三巴牌坊（聖保祿教堂遺址）",badge:"世界遺產",note:"火災後只剩前壁的教堂遺跡，澳門最經典地標；牌坊後方有天主教藝術博物館。",detail:"食記寫開放 10:00–18:00、週二下午休館（可能指博物館區），出發前查證。巴士：17、7、7A、8、18。"},
+      {name:"大炮台（澳門博物館）",badge:"",note:"與大三巴相鄰，號稱中國現存最古老的西式炮台，可俯瞰市區。",detail:"食記開放 7:00–19:00。"},
+      {name:"媽閣廟",badge:"古剎",note:"奉祀媽祖，約建於1553年，是澳門三大古剎中最古老的一座，「澳門」名稱由來之地。",detail:"食記開放 7:00–18:00。巴士：1、2、5、7、9、10、10A、11、18 等。"},
+      {name:"澳門旅遊塔・南灣湖",badge:"夜景",note:"塔上有玻璃地板觀景台與高空活動；南灣湖一帶夜景好，適合散步。",detail:"觀景台食記資料：週一至四 12:00–20:00，週五至日 11:00–20:00。票價沒查到，出發前看官網。"},
+      {name:"荷蘭園／望德堂區",badge:"文創",note:"瘋堂斜巷文創區、望德堂聖母堂、塔石廣場、東望洋砲台。",detail:"比大三巴區安靜，喜歡慢逛可排半天。"}]},
+    {tag:"氹仔路環",color:"gold",title:"景點・氹仔・路氹・路環",items:[
+      {name:"官也街（氹仔舊城區）",badge:"",note:"行人步行街，手信餅店、小吃、粵菜與葡式餐館集中。",detail:"巴士：11、15、22、28A、30、33、34（食記資料）。"},
+      {name:"龍環葡韻住宅式博物館",badge:"",note:"海邊五座薄荷綠葡式住宅，展示土生葡人生活，澳門八景之一。",detail:"食記開放 10:00–19:00（最後入場 18:30），週一休館。"},
+      {name:"威尼斯人・路氹金光大道",badge:"",note:"威尼斯主題酒店、大運河購物中心與貢多拉；金光大道連接各大酒店，夜間燈光璀璨。",detail:"貢多拉、teamLab 票價沒查到。各酒店之間穿梭巴士不一定互通，必要時搭計程車。"},
+      {name:"路環・聖方濟各聖堂",badge:"慢遊",note:"1928年建的巴洛克小教堂，附近有安德魯蛋撻總店與小巷，遊客較少。",detail:"步行約5分鐘可到譚公廟。時間不夠可省略。"},
+      {name:"黑沙海灘",badge:"",note:"以天然黑沙聞名，面向南海。",detail:"在路環，若排路環半天可順遊。"}]},
+    {tag:"美食",color:"accent",title:"必吃・甜點小吃",items:[
+      {name:"檸檬車露 意大利手拉雪糕店",badge:"必吃",note:"氹仔舊城區的 Gelato 老店，招牌檸檬、紅番石榴、椰子。",detail:"氹仔舊城區地堡街115號地下J號舖，12:00–22:00。單球約30 MOP、雙球約45 MOP。食記說不加牛油蛋黃、水果含量約八成，連續多年獲米芝蓮街頭小食推介（食記寫法為 Gelato，未提手拉製法）。價格以現場為準。",q:"檸檬車露 氹仔 地堡街115號"},
+      {name:"安德魯餅店（葡式蛋撻）",badge:"葡撻",note:"澳門葡撻代表。路環聖方濟各聖堂附近是總店；氹仔官也街也有分店。",detail:"官也街店：氹仔官也街9號栢鴻大廈地下E座，10:00–19:00。路環總店地址與時間出發前查證。",q:"安德魯餅店 官也街"},
+      {name:"世記咖啡",badge:"豬扒包",note:"官也街一帶的厚蛋豬扒包、瓦煲咖啡、奶茶。",detail:"氹仔舊城區消防局前地1號地舖，10:30–18:30。",q:"世記咖啡 氹仔"},
+      {name:"老 Day 牛雜",badge:"小吃",note:"牛雜（牛肺、牛腸、牛胃等）。",detail:"氹仔舊城區木鐸街38號地下，11:00–20:00。",q:"老Day牛雜 氹仔"},
+      {name:"誠昌飯店",badge:"粵菜",note:"水蟹粥、金沙大蝦、炸鯪魚球。",detail:"氹仔舊城區官也街28–30號，11:30–23:30。",q:"誠昌飯店 官也街"},
+      {name:"木偶葡國餐廳",badge:"葡國菜",note:"馬介休薯蓉、咖哩炒蟹、炭燒沙甸魚。",detail:"氹仔舊城區消防局前地38號，11:45–23:00。",q:"木偶葡國餐廳 氹仔"},
+      {name:"小飛象葡國餐",badge:"葡國菜",note:"葡國雞、燒豬肋骨。",detail:"氹仔地堡街喜來登廣場地下A鋪，11:45–23:00。",q:"小飛象葡國餐 氹仔"},
+      {name:"鉅記餅家",badge:"手信",note:"杏仁餅、花生糖。官也街手信店。",detail:"氹仔官也街11–13號地下，10:00–21:00。",q:"鉅記餅家 官也街"},
+      {name:"晃記餅家",badge:"手信",note:"核桃酥、老婆餅、肉切酥、雞仔餅、加蛋餅。週三公休。",detail:"官也街14號，9:00–20:00。肉製餅不能帶回台灣（食記提醒），買前先查台灣檢疫規定。",q:"晃記餅家 官也街"}]},
+    {tag:"提醒",color:"ink",title:"交通・入境・提醒",items:[
+      {name:"入境",badge:"查證",note:"台灣護照或台胞證免簽，最長停留30天。",detail:"護照剩餘效期要超過「停留天數＋90天」（旅遊網站資料，非官方公告）。去珠海等大陸地區要有效的台胞證。出發前請到澳門旅遊局或治安警察局網站查證最新規定。"},
+      {name:"貨幣・付款",badge:"",note:"計程車多半只收現金；港幣可用，人民幣只按 1:1 兌換（付人民幣比較吃虧）。",detail:"要刷卡叫車可用 Uber。"},
+      {name:"免費穿梭巴士",badge:"",note:"本島與路氹區之間，各大酒店有免費接駁車。",detail:"搭車時要說清楚酒店名稱，不能只說「去路氹」；酒店間不一定互通；注意末班車時間（食記有人沒趕上晚上10點那班）。"},
+      {name:"巴士",badge:"",note:"均一價 6 MOP，不找零，一小時內轉乘免費；前門上車、後門下車。",detail:"要先準備零錢，或用澳門通。"},
+      {name:"澳門通",badge:"",note:"130 MOP（含卡費30、最少加值100）；搭巴士約半價（3 MOP）、輕軌也有折扣。",detail:"超市、便利商店、澳門通客服中心可買；也能在便利商店、超市與部分餐廳付款。"},
+      {name:"輕軌（氹仔線）",badge:"",note:"票價 6／8／10／12 MOP，依站數；班距約 7.5–10 分鐘。",detail:"平日 06:30–23:15，假日 06:30–23:59（旅遊網站資料）。媽閣站通車時間與站數各來源說法不一，出發前看輕軌官網。"},
+      {name:"計程車",badge:"",note:"首 1600 公尺 21 MOP，之後每 220 公尺 2 MOP。本島到氹仔單程約 65–85 MOP。",detail:"多半只收現金；要刷卡可叫 Uber。特定情況有附加費，以官方收費表為準。"}]}
+   ]};}
+
+function malaysiaCity(){return {eyebrow:"MALAYSIA ・ 東南亞",title:"馬來西亞",sub:"多元文化・美食天堂・熱帶",theme:"forest",
+   highlight:"貨幣：令吉 MYR（RM） ・ 台灣護照免簽最長 30 天 ・ 抵達前 3 天內填 MDAC ・ 與台灣無時差 ・ 重點：榴槤＋炒粿條 ・ 吉隆坡 vs 檳城 比較中",
+   sections:[
+    {tag:"匯率",color:"gold",title:"匯率速算（令吉 ⇄ 台幣）",items:[
+      {name:"速算公式：令吉 × 8 ≈ 台幣",badge:"速算",note:"令吉 × 8 = 約多少台幣；台幣 ÷ 8 = 約多少令吉。例：RM50 ≈ NT$400，NT$1,000 ≈ RM125。",detail:"依 1 RM ≈ NT$7.98（鉅亨網 12/1 09:40 盤中報價，僅供參考）。用 8 估算會比實際高約 0.3%，要算準就乘 7.98。實際換匯與刷卡匯率有價差，出發前再更新匯率。"},
+      {name:"對照表（1 RM = NT$7.98）",badge:"對照",note:"RM10 ≈ NT$80；RM50 ≈ NT$399；RM100 ≈ NT$798；RM500 ≈ NT$3,990；RM1,000 ≈ NT$7,980。",detail:"本頁其他地方多以令吉標價；台幣金額（機加酒、高鐵、預算 NT$30,000）另行標示。"}]},
+    {tag:"行程",color:"accent",title:"吉隆坡 6天5夜（2027/8/27–9/1）",items:[
+      {name:"8/27（五）抵達吉隆坡（晚間）",badge:"第1天",note:"17:00 高雄起飛、21:25 落地吉隆坡 T2 → 入境 → 機場快鐵（RM55）到 KL Sentral → LRT 一站到 Pasar Seni → 入住。當晚不排景點。",detail:"這份行程以住茨廠街・Pasar Seni 一帶為前提。住宿還沒訂：Moxy 唐人街與邵氏廣場美居兩筆報價見「機票」區段；邵氏廣場美居的位置沒核對，若選它，8/28 與 8/31 的動線要重排。機場快鐵單程 RM55、約 28 分鐘（Tripool）；官方資料顯示機場往 KL Sentral 末班 01:00，21:25 落地來得及。不含託運行李，落地不用等行李；入境排隊時間沒查證。Grab 約 RM80 起、50–75 分鐘（Tripool 的原有資料，沒有確認是從 T1 或 T2 出發）。"},
+      {name:"8/28（六）茨廠街・榴槤第一輪・雙子塔夜景",badge:"第2天",note:"07:30 何九海南茶店早餐 → 鬼仔巷、茨廠街 → 10:30 獨立廣場 → 12:00 麗豐啦啦米午餐 → 14:00 回飯店休息 → 15:30 Dury Dury 茨廠街店吃榴槤 → 17:30 LRT 到 KLCC 晚餐 → 約 20:30 雙子塔夜景。",detail:"時間是建議值。何九海南茶店 07:30–14:30、週一休、常要排隊（見「必吃」）。麗豐啦啦米營業時間沒查；午餐避開隔壁的新九如牛肉粉（牛肉）。Dury Dury 茨廠街店：91G Jalan Sultan，10:30–22:30（Lalamove 資料），離茨廠街飯店近。榴槤在店內吃完，多家飯店禁止帶進房。KLCC 晚餐店家沒指定；避開 NZ Curry House（Nasi Kandar，可能辣）。雙子塔觀景台要上的話先預約，成人平日 RM127 起；水舞秀時刻沒查。Pasar Seni 2026 年 8/28–9/2 有 Ragam Rona Rakyat 活動，2027 年有沒有沒查。"},
+      {name:"8/29（日）黑風洞・武吉免登・榴槤第二輪・亞羅街",badge:"第3天",note:"07:30 搭 KTM 去黑風洞（約 30–40 分鐘），爬 272 階 → 11:00 回市區午餐 → 13:30 柏威年 → 15:30 榴槤第二輪（Durian Bros 或 DurianBB Park）→ 18:00 亞羅街晚餐。",detail:"黑風洞各來源寫 07:00 或 06:00 開放、到 21:00，免費；週日人潮較多，早上先去。KTM 從 KL Sentral 約 RM2.6，Grab 約 RM20–35。飯店（Travelodge 資料）走路約 9 分鐘到 Kuala Lumpur KTM 站，該站有沒有車直達黑風洞沒核對。服裝要過膝、不露肩，小心猴子搶食。午後 15:00–17:00 常有雷陣雨，榴槤與商場排在這段正好。榴槤店：Durian Bros（5 Jln Bukit Bintang，舊資料 12:00–23:00，官網沒有標價）、DurianBB Park（15 Jalan Kamuning，每日 12:00–22:00，2026/5 資料）；亞羅街的榴槤攤價格偏高，要先問價。亞羅街攤位約下午 3 點才出來；黃亞華小食店只有週一公休，週日有開，營業時間兩個來源不同（16:00–02:00、16:30–04:00）。貼文的 TRX 沒排進來，距離沒查。"},
+      {name:"8/30（一）馬六甲一日遊（巴士）",badge:"第4天",note:"約 07:30 離飯店 → TBS 搭巴士（RM12–15，實名購票）→ 荷蘭紅屋、法摩沙堡與聖保羅教堂、青雲亭、馬六甲河 → 午餐 → 約 17:00 發車回吉隆坡 → 回市區吃晚餐。不含雞場街夜市。",detail:"排在平日，因為旅步提醒週末要提早到站，週日傍晚回程車流也較大。車程各來源不同：旅步寫 2–2.5 小時，12Go 顯示最快 3 小時 23 分、頁面文字約 4 小時；這裡用 4 小時抓，預估在馬六甲停留約 4 小時（預估）。12Go 顯示每日 29 班、首班 02:50、末班 23:00，完整時刻表沒讀到；回程末班車沒查。購票要準備護照英文姓名、護照號碼與手機號碼。馬六甲各景點的開放時間、門票，以及週一是否休館都沒查。娘惹菜可能偏辣，點餐時先說不吃辣。這晚是獨立日前夕：2026 年當晚 Dataran Merdeka 有超過 10 萬人，周邊道路下午 5 點起封閉，Rapid KL 全線 24 小時營運；飯店離獨立廣場約 600 公尺（Travelodge 資料）。2027 年的場地與封路範圍沒查。回 TBS 後轉乘回市區的方式沒查（Tripool 寫可搭 MRT、KTM 或 Grab）。"},
+      {name:"8/31（二）市區・國家清真寺・夜間回程（雲頂為備案）",badge:"第5天",note:"上午國家清真寺、伊斯蘭藝術博物館 → 退房、寄放行李 → 午餐 → 下午 REXKL、中央藝術坊買伴手禮 → 晚餐茨廠街 → 約 22:00 取行李，LRT 到 KL Sentral → 約 22:30 搭機場快鐵到 T2 → 9/1（三）02:55 起飛。",detail:"國家清真寺開放時間兩個來源不一致：Trip.com 搜尋結果標題列週一至週四 09:00–13:00、14:00–17:00；另一來源寫 09:00–18:00，且五次禮拜時段非穆斯林暫停進入，以官方公告為準。服裝要蓋住肩膀與膝蓋，女性要包頭髮。伊斯蘭藝術博物館門票 RM20 沒核對。午餐可選雞容海南雞飯（Jalan Sultan，10:00–15:00，週三休，週二有開）。晚餐：初記炭炒福建面週二休，不要排；亦是好肉骨茶週二有開（在 Pudu，離茨廠街的距離沒查）；茨廠街晚餐店家沒指定。機場快鐵 KL Sentral 往機場末班 00:00、約 28–33 分鐘，22:30 前後搭上會留約 1.5 小時緩衝；航空公司報到截止時間、飯店行李寄放都沒查。8/31 是馬來西亞獨立日（國定假日）：2026 年國慶主場在 Putrajaya，吉隆坡市區當天人潮、封路與景點開放時間 2027 年沒查。備案雲頂：Awana SkyWay 7:00–23:00，單程 RM11、來回 RM19；KL Sentral 巴士單程約 RM10、約 1–1.5 小時；戶外樂園週二休園但國定假日例外；2026 年纜車有兩次保養停駛（1/12–23、7/13–17），2027 年排程沒查；國慶日雲頂人潮沒查，所以只列備案。"}]},
+    {tag:"驗證",color:"gold",title:"行程驗證・預算（NT$30,000）",items:[
+      {name:"總預算 NT$30,000",badge:"定案",note:"含機加酒；航班改成高雄出發，不需要北高高鐵。扣掉固定支出後，餐飲、榴槤、市內交通、門票約剩 NT$10,600–11,230（約 RM1,330–1,410），看選哪間飯店。",detail:"機加酒：Moxy 唐人街 NT$17,667、邵氏廣場美居 NT$18,300（Trip.com 2026/12/30 截圖，8/27–9/1，含機票）；機場快鐵來回 RM110 加馬六甲巴士來回約 RM24–30，約 NT$1,100。原本的機加酒 NT$16,628 與北高高鐵來回 NT$2,980 已移除；若仍要搭高鐵（例如改從桃園出發），要加回 NT$2,980。匯率 1 RM ≈ 7.98 元（12/1）。這個計算沒有含託運行李加購、家到高雄機場的交通、雙子塔觀景台。9/1 凌晨若改搭 Grab（RM80 起）取代機場快鐵 RM55，固定支出多約 RM25（約 NT$200）。"},
+      {name:"花費估算（2026 年價格）",badge:"估算",note:"餐飲 RM375–690、榴槤兩次 RM70–320、市內交通 RM190–375，合計 RM635–1,385（約 NT$5,070–11,050）。改成 8/27–9/1 後沒有調整。",detail:"沒調整的理由（判斷）：原本是 3 個整天加 2 個半天，現在是 4 個整天加 8/27 晚上抵達，有效遊玩天數大致相同。對照剩餘預算：選 Moxy 剩約 RM1,408，最低情況剩約 RM773、中間情況約 RM398、最高情況約 RM23；選邵氏廣場美居剩約 RM1,328，最低情況剩約 RM693、中間情況約 RM318、最高情況短少約 RM57（約 NT$455），要涵蓋最高情況約需 NT$30,500。榴槤的量是假設：2 次、每次 1–2 公斤。餐飲與交通取自 Tripool 作者 2026/4 的估算（5天4夜、1 人：餐食 NT$3,000–5,500、市區交通 NT$1,500–3,000），不是 2027 年價格。未計入雙子塔觀景台（成人平日 RM127 起）與馬六甲各景點門票。"},
+      {name:"榴槤價格",badge:"估算",note:"亞羅街貓山王每公斤約 RM35–60，D24 約 RM20–30（非產季）；另有影片寫頂級貓山王 RM70、黑刺 RM80 每公斤。",detail:"前者出自 Bananarchy 2026/7/17，影片日期沒確認。Durian Bros 官網沒有標價，貓山王價格每天變動，看店內價目牌。2026/7 供過於求時貓山王曾低到 RM9 每公斤，2027/8 行情未知；8 月在 6–8 月盛產季的尾端，品種供應要到現場問。亞羅街先問價，海鮮按重量計價，部分攤位加收每人約 RM1–2 桌費。"},
+      {name:"飯店位置",badge:"更正",note:"萊恩飯店（Sleeping Lion Suites）在武吉免登，5, Lorong Walter Grenier，不是緊鄰雙子塔。",detail:"到雙子塔的距離各頁面不同：1.3、2.4、2.6 公里。步行到城中城公園約 13 分鐘，離武吉免登捷運站 0.38 公里。"},
+      {name:"假日與天氣",badge:"",note:"8/15 先知誕辰不在住宿期間；8/31 獨立日在最後一天（行程改成 8/27–9/1 後落入）；8 月平均高溫 32°C、低溫 23°C，降雨日約 17 天。",detail:"所以戶外景點排上午、午後 15:00–17:00 排室內或休息。OfficeHolidays 當時查的是 8/26–30，沒有專屬假日；8/31 獨立日當天的人潮與景點開放時間沒查。"},
+      {name:"還沒查到、出發前要確認",badge:"待查",note:"2027/8 榴槤價格與供應；黑風洞、寺廟、馬六甲景點的開放時間與門票；KTM 票價；飯店到 TBS 與國家清真寺的車程；機場航廈（此航班為吉隆坡 T2，見下方機票評估）。",detail:"馬六甲車程各來源不一（2–2.5 小時對 3 小時 23 分以上），出發前到售票平台看實際班次。"}]},
+    {tag:"機票",color:"gold",title:"機票・機加酒評估（Trip.com 截圖 2026/12/30）",items:[
+      {name:"航班：高雄 ⇄ 吉隆坡 直飛",badge:"目前較佳",note:"Trip.com 標示最低價・直飛。去程 8/27（五）17:00 高雄 → 21:25 吉隆坡 T2；回程 9/1（三）02:55 吉隆坡 T2 → 07:30 高雄。不含託運行李。",detail:"經濟艙；去程飛 4 小時 25 分、回程 4 小時 35 分。截圖兩段都標示「不包含」託運行李，加購託運的價格截圖沒有，未查。回程 02:55 起飛，8/31 晚上就要前往機場，9/1 那一晚的住宿幾乎用不到（截圖搜尋是 5 晚）。Jerry 的評估：目前只有這個航班比較好。"},
+      {name:"其他航班（轉機）",badge:"較差",note:"另外兩組都在航線中間標 1（應是轉機 1 次），單程 10 小時以上；加 TWD601，含 1 件 23 公斤託運。",detail:"組一：8/27 07:30 高雄 → 18:25 吉隆坡 T1（10 小時 55 分）；9/1 20:00 吉隆坡 T1 → 隔天 10:50 高雄（14 小時 50 分）。組二：8/27 08:40 → 19:00（10 小時 20 分）；回程同樣 9/1 20:00 → 隔天 10:50（14 小時 50 分）。「檢視更多航班」截圖沒有展開，其他選項未查。"},
+      {name:"機加酒：Moxy 唐人街（Moxy Kuala Lumpur Chinatown）",badge:"報價",note:"每人 TWD17,667（含機票）；Trip.com 顯示分開預訂為 TWD18,390。",detail:"4 星，9.2/10（1,377 則評論）；豪華大床房，免費取消飯店；自國油雙峰塔開車 2.3 公里。評語提到「周邊方便」「泳池乾淨」。截圖沒有顯示入住日期，應與航班搜尋相同（8/27–9/1，5 晚，1 房 1 成人），未確認；是否含託運行李也沒顯示。"},
+      {name:"機加酒：邵氏廣場美居（Mercure Kuala Lumpur Shaw Parade）",badge:"報價",note:"每人 TWD18,300（含機票）；分開預訂為 TWD18,755。",detail:"4 星，9.1/10（1,472 則評論）；大床經典房；自國油雙峰塔開車 5 公里。評語提到「泳池乾淨」。日期與託運行李同上，截圖沒有顯示，未確認。"},
+      {name:"對照預算（已重算）",badge:"估算",note:"航班從高雄出發，北高高鐵不需要。Moxy 剩約 NT$11,230（RM1,408），邵氏廣場美居剩約 NT$10,600（RM1,328）。",detail:"固定支出只剩機加酒加機場快鐵與馬六甲巴士約 NT$1,100。對照花費估算 RM635–1,385：Moxy 最高情況約打平，邵氏廣場美居最高情況短少約 RM57。沒有含託運行李加購。算法見上方「行程驗證・預算」。"},
+      {name:"行程日期已改成 8/27–9/1",badge:"已更新",note:"原本 8/26–30（5天4夜）改為 8/27–9/1（6天5夜）；依航班 8/27 晚上才到、9/1 凌晨 02:55 離開重排；12/30 再依合理性重排一次。",detail:"目前排法：8/28 茨廠街・榴槤第一輪・雙子塔夜景；8/29 黑風洞・武吉免登・榴槤第二輪・亞羅街；8/30（一）馬六甲一日遊；8/31 市區・國家清真寺・夜間回程，雲頂為備案。馬六甲排在平日，榴槤兩輪排在 8/28、8/29。原有景點只調整順序與時間；新增的有 Dury Dury 與 DurianBB Park 兩家榴槤店、柏威年、伊斯蘭藝術博物館與雲頂備案。上方「花費估算」是依原本 5 天估的，沒有重算。"},
+      {name:"還沒查到",badge:"待查",note:"託運行李加購價；家到高雄機場的交通；其他航班選項；機加酒的實際日期與含不含託運。",detail:"此航班去回程都在吉隆坡 T2。"}]},
+    {tag:"榴槤",color:"gold",title:"重點・榴槤",items:[
+      {name:"榴槤產季（先確認你去的月份）",badge:"重要",note:"主季約 5月下旬–8月底，高峰 6–7月；次季約 11月下旬–隔年1月，產量只有主季三到四成、價格通常貴 20–40%。",detail:"旅遊網站資料。非產季的貓山王，吉隆坡市區零售可到 RM80–120/kg。你的出發月份決定吃得到什麼，月份確定後我再調整。"},
+      {name:"品種簡介",badge:"",note:"貓山王（D197）苦甜層次、奶油質感；黑刺（D200）較稀有、甜而回甘；D24 甜酸平衡適合入門；紅蝦（D175）橙紅果肉、甜度高。",detail:"金枕頭是泰國進口、全年有，香味淡、甜度低。2026主季價格參考（RM/kg）：農場 D24、紅蝦 15–25，貓山王 30–45，黑刺 45–60；吉隆坡市區零售 D24、紅蝦 25–35，貓山王 45–65，黑刺 55–75。"},
+      {name:"檳城・峇力武吉（Balik Pulau）榴槤園",badge:"檳城",note:"檳城吃榴槤的主要產區，距喬治市約 30 分鐘；有貓山王、紅蝦；吃完可順遊周邊海鮮與壁畫街。",detail:"榴槤園多 13:00–22:00 營業（旺季到 23:00），大多只收現金。搭配：Grab（食記有的寫約 RM25、有的寫 RM38，說法不一）；巴士 501、101 班次少。主季人多，建議中午前到，下午常賣完。"},
+      {name:"寶盛園（Bao Sheng）",badge:"任食",note:"榴槤吃到飽，約 RM150／人，含接送與下午茶；紅蝦、黑刺、老樹蘇丹等 20 多種。",detail:"150 Mk2 Sungai Pinang, Balik Pulau, 11000 Penang。免費接駁車要先預約。也有住宿方案（私人泳池別墅每晚約 RM1,400），食記資料，以現場為準。",q:"Bao Sheng Durian Farm Balik Pulau"},
+      {name:"腳標榴蓮園（Durian Orchard Signboard）",badge:"任食",note:"約 RM78／人，現摘榴槤、含椰子水與防蚊貼；店員由淡到濃依序開果。",detail:"在 Balik Pulau，地圖搜尋英文名。品種有奶綠皮、昆寶、劉白豪等稀有款。食記資料，以現場為準。",q:"Durian Orchard Signboard Balik Pulau"},
+      {name:"松滑鼠榴蓮園（Durian Cap Tupai Anjung Indah）",badge:"任食／單點",note:"任食約 RM68／人（含飲料）；單點紅蝦約 RM25 一顆、黑刺約 RM80 一顆；3人同行每人折 RM50。",detail:"地圖搜尋「松滑鼠」。旺季建議中午前到。貓山王需另外加價。食記資料，以現場為準。",q:"松滑鼠榴蓮園 Balik Pulau"},
+      {name:"榴蓮天下（Durian Planet）",badge:"市區",note:"喬治市市區的榴槤店，不用跑去鄉下；任食約 RM55–65／人（8個基本品種含 D24、紅蝦）。",detail:"單點：黑刺約 RM85/kg、貓山王約 RM68/kg。地圖搜尋店名。食記資料，以現場為準。",q:"Durian Planet George Town"},
+      {name:"吉隆坡榴槤攤（2018年資料，可能已變動）",badge:"吉隆坡",note:"DurianBB（Jalan Kamuning, off Jalan Imbi，12:00–23:00，主打貓山王）；Soon Huat Durian Market（Jalan Cempaka 3, Ampang，11:00–23:30）；Chen Brothers（Kepong 榴槤街 Jalan Mergastua，13:00–23:00）。",detail:"這份資料是 2018 年的，價格和營業狀況可能已變；出發前用 Google 地圖確認。吉隆坡我沒有查到比較新的榴槤攤資料。",q:"DurianBB Jalan Kamuning Kuala Lumpur"},
+      {name:"吃榴槤須知",badge:"",note:"吉隆坡和檳城不少酒店禁止帶榴槤進房，建議在攤位或農場現場吃。",detail:"吃完搭山竹降火氣；不要配酒；榴槤不能帶上飛機。"}]},
+    {tag:"炒粿條",color:"accent",title:"重點・炒粿條",items:[
+      {name:"老虎炒粿條（檳城）",badge:"炒粿條",note:"檳城炒粿條名店，早上到中午營業。",detail:"179 Lebuh Carnarvon, George Town。07:30–14:00（食記資料）。",q:"老虎炒粿條 179 Lebuh Carnarvon George Town"},
+      {name:"Kopi Kia 咖比仔（Macalister）",badge:"有冷氣",note:"老虎炒粿條、椰漿飯、雞飯；週一休。",detail:"288 Jln Macalister, George Town。08:00–21:00。有冷氣。",q:"Kopi Kia 288 Jalan Macalister Penang"},
+      {name:"Batu Lanchang Market",badge:"市場",note:"炒粿條可選鴨蛋；另有印度炒麵、番茄印度扁擔飯。",detail:"25 Lintang Batu Lancang, Jelutong。12:30–18:30。Penang Padang Brown Food Court 的食記資料與這裡地址時間完全相同，可能是重複刊載，出發前確認。",q:"Batu Lanchang Market Penang"},
+      {name:"吉隆坡的炒粿條",badge:"待補",note:"吉隆坡這次沒有查到可靠的炒粿條店家資料。",detail:"所以暫時只列檳城的店。你有想去的吉隆坡炒粿條店，給我店名就補。"}]},
+    {tag:"必吃",color:"accent",title:"必吃美食・吉隆坡",items:[
+      {name:"亦是好肉骨茶",badge:"肉骨茶",note:"吉隆坡經典肉骨茶，湯頭藥材香；週一休。",detail:"20, Jalan Landak, Pudu, 55100 Kuala Lumpur。10:00–22:00（食記資料）。",q:"亦是好肉骨茶 Jalan Landak Pudu"},
+      {name:"直落玻璃（瓦煲）肉骨茶",badge:"巴生",note:"巴生的瓦煲肉骨茶，要離開吉隆坡市區去吃。",detail:"Kaw 16, 32, Jalan Batai Laut 5, Taman Intan, 41300 Klang, Selangor。07:00–15:30，無休（食記資料）。",q:"Jalan Batai Laut 5 Taman Intan Klang 肉骨茶"},
+      {name:"雞容海南雞飯",badge:"海南雞",note:"茨廠街內的海南雞飯，午餐時段；週三休。",detail:"42, Jalan Sultan, City Centre, 50000 Kuala Lumpur。10:00–15:00。",q:"雞容海南雞飯 Jalan Sultan"},
+      {name:"滑雞咖哩麵",badge:"咖哩麵",note:"叻沙／咖哩麵類；週一休。",detail:"42, Jalan 1, Taman Len Seng, 56000 Kuala Lumpur。07:30–17:00。",q:"滑雞咖哩麵 Taman Len Seng"},
+      {name:"Nasi Lemak Bumbung",badge:"椰漿飯",note:"馬來西亞國飯 Nasi Lemak；離吉隆坡市區較遠。",detail:"6, Jalan 21/11b, Sea Park, 46300 Petaling Jaya。營業時間食記有兩組（10:00–15:00、16:00–00:00），出發前查證。",q:"Nasi Lemak Bumbung Sea Park"},
+      {name:"NZ Curry House（印度煎餅）",badge:"Roti",note:"24小時營業，可拍到雙子星塔。",detail:"Lot 42, Jln Ampang, Kampung Baru, 50450 Kuala Lumpur。路邊攤價位，沒有具體價格資料。",q:"NZ Curry House KLCC Jalan Ampang"},
+      {name:"何九海南茶店",badge:"咖椰吐司",note:"咖椰吐司、傳統早餐；常要排隊，週一休。",detail:"1, Jalan Balai Polis, City Centre, 50000 Kuala Lumpur。07:30–14:30（週末到 15:00）。排隊可能超過半小時。",q:"何九海南茶店 Jalan Balai Polis"},
+      {name:"初記炭炒福建面",badge:"福建麵",note:"晚上才開的炭炒福建麵；週二休。",detail:"同善路巷子內，Google 搜尋「12FLY HOTEL」找附近。19:30–00:00。",q:"初記炭炒福建面 吉隆坡"},
+      {name:"黃亞華小食店（亞羅街）",badge:"烤雞翅",note:"亞羅街夜市最著名的炭火烤雞翅，甜鹹醬汁、外皮焦香多汁。晚上才開，每週一公休。",detail:"No.1, 2, 7, 9 Jalan Alor, Bukit Bintang, 50200 Kuala Lumpur（亞羅街入口處），電話 +60 3-2144 2463。16:30–04:00。單軌列車到 Bukit Bintang（武吉免登）站，步行約5分鐘。烤雞翅每隻約 4.2–4.5 令吉，最少點 2 隻；炭烤沙嗲每串約 1.8 令吉，最少 10 串（牛、羊、雞）；另有炒粿條小份約 13.5 令吉、奶油蝦約 35 令吉、燒魔鬼魚（時價）、金桔酸梅汁。桌上紙巾要收費，不需要可在結帳時告訴店員。價格為食記資料，以現場為準。",q:"黃亞華小食店 Jalan Alor 吉隆坡"},
+      {name:"Ramly burger（路邊攤）",badge:"宵夜",note:"路邊攤阿邦煎的漢堡，宵夜吃。",detail:"沒有查到確切攤位與時間；等你之後補。"}]},
+    {tag:"須知",color:"gold",title:"飲食須知",items:[
+      {name:"清真與非清真",badge:"",note:"肉骨茶、海南雞飯等華人餐廳多含豬肉；馬來餐廳與印度穆斯林餐廳是清真，不賣豬肉。",detail:"跟穆斯林友人同行要先確認餐廳是否清真。"},
+      {name:"扁擔飯",badge:"小心價格",note:"食記提醒：有些店不明碼標價，點之前先確認價格。",detail:"沒有推薦特定店家。"},
+      {name:"價位與稅",badge:"",note:"吉隆坡一份主食約台幣70元（食記資料），對台灣旅客偏平價。",detail:"外交部資料提到銷售與服務稅 SST 自 2024年3月1日由 6% 調為 8%；餐廳帳單可能另加稅與服務費。"}]},
+    {tag:"檳城美食",color:"accent",title:"檳城美食（炒粿條見上方）",items:[
+      {name:"多春茶室",badge:"早餐",note:"碳烤吐司配生雞蛋；週四休。",detail:"37 Bishop St, Georgetown。08:30–16:30（食記資料）。",q:"多春茶室 37 Bishop St Penang"},
+      {name:"噢噢白咖啡屋 OO White Coffee",badge:"白咖啡",note:"雞蛋吐司、白咖啡；中午常已賣完。",detail:"262-264 Lebuh Carnarvon, George Town。07:00–17:00；食記同時標週三休，請確認。",q:"OO White Coffee Lebuh Carnarvon Penang"},
+      {name:"Oh Lay Ee Hokkien Mee",badge:"福建麵",note:"蝦麵，湯頭用蝦頭熬；週二休。",detail:"13 Gat Lebuh Presgrave, George Town。06:00–12:00。",q:"Oh Lay Ee Hokkien Mee Presgrave Penang"},
+      {name:"文華（白咖喱麵）",badge:"咖喱麵",note:"白咖喱麵、古早味淋面、粿條湯。",detail:"1 N, Lrg Delima 5, Taman Islands Glades, 11700 Gelugor。06:30–23:00。另有 Hot Bowl curry house 賣白咖喱麵，食記沒給地址。",q:"文華飲食中心 Gelugor Penang"},
+      {name:"焜吧生肉骨茶",badge:"肉骨茶",note:"湯式肉骨茶，可加芋頭和白飯一起煮；週五休。",detail:"320 Jln Perak, Jelutong, 11600 George Town。11:00–21:30。",q:"焜吧生肉骨茶 Jalan Perak Penang"},
+      {name:"伍秀澤海南雞飯",badge:"雞飯",note:"白斬或燒雞，附雞骨湯；週一休。",detail:"340 Lbh Chulia, George Town。11:00–18:00。",q:"伍秀澤海南雞飯 Lebuh Chulia Penang"},
+      {name:"Deen Maju Nasi Kandar",badge:"扁擔飯",note:"印度扁擔飯，可請店家只淋少量咖喱。",detail:"170 Jalan Gurdwara, George Town。12:00–22:00。",q:"Deen Maju Nasi Kandar Penang"},
+      {name:"權記鴨粥粿汁",badge:"鴨粥",note:"鴨粥粿汁；週四休。",detail:"135 Lebuh Kimberley, George Town。13:00–22:00。Google 評價約 3.8。",q:"權記鴨粥粿汁 Lebuh Kimberley Penang"},
+      {name:"天皇雞腳粿條",badge:"滷味",note:"滷味比粿條湯出色（食記看法）；週三休。",detail:"78 Lebuh Kimberley, George Town。17:00–23:00。Google 評價約 4.4。",q:"天皇雞腳粿條 Lebuh Kimberley Penang"},
+      {name:"潮州煎蕊（律馳名）",badge:"甜點",note:"有80年歷史的老店（食記說法）。",detail:"食記沒給地址與時間，之後再補。"},
+      {name:"Chowrasta Market（早市）",badge:"早市",note:"炒粿角配冰 Kopi O、豬腸粥；早上8點多常售罄。",detail:"Lot 124, Jln Penang, George Town。06:30 起，賣完為止。",q:"Chowrasta Market Penang"}]},
+    {tag:"夜市",color:"ink",title:"檳城夜市（紅園・新關仔角）",items:[
+      {name:"紅園夜市（Red Garden Food Paradise & Night Market）",badge:"夜市",note:"喬治市的露天夜市，在 Leith Street。",detail:"No. 20, Leith Street, George Town, Penang。TripAdvisor 頁面列示每日 17:00–01:00（非官方公告，出發前確認）；評分 4.0（2,802 則評論）。《鬧著玩 363》（2023）逐字稿說這裡以華人的港式、中式餐點為主，比較像美食街，範圍比新關大、產品比較多（影片說法，未驗證）。",q:"Red Garden Food Paradise Leith Street Penang"},
+      {name:"影片：紅園吃到的食物（有評語）",badge:"影片",note:"小餅、Lok lok、血蛤、釀豆腐、雞捲、小肉粽、豬耳朵、蠔煎、粿條湯、娘惹酸辣湯、亞參叻沙、炒粿條。",detail:"出處：《鬧著玩 363》（2023-05-11）自動字幕，沒有店名、價格與攤位地址，未驗證。小餅：稿中沒給名稱，說傳統小點，餡可放椰絲、香蕉、玉米、咖椰，要吃熱的現做。Lok lok：馬來式涮涮鍋，店家最推薦炸雲吞，沙茶醬有花生顆粒。血蛤：煮約 10 秒，中間還很生，半生咬起來脆。釀豆腐：湯清淡、有蒜酥。雞捲：好吃。小肉粽：有點咖哩味。豬耳朵：口感像牛舌。蠔煎：三家風格、醬料都不同，像台灣的濕式蛋餅（粉漿蛋餅），有一家比較軟。粿條湯：豬雜清湯，豬雜處理乾淨沒味道，是豬肉不是鴨，沾醬油辣椒。娘惹酸辣湯：酸辣、像冬蔭但甜度較高，稿中沒寫菜名。亞參叻沙：有人說「11 號的好吃」（攤位不明），魚肉碎、米苔目、香茅味足，有酸味，第一次吃多半不容易接受。炒粿條：稿中有人吃了還外帶。"},
+      {name:"影片：提到或想吃但沒評語的食物",badge:"影片",note:"曼煎糕、炭烤雞翅、烤魚、烤魷魚、煎蕊（冰）、福建麵（蝦麵）、海南雞飯、餛飩麵……",detail:"出處：《鬧著玩 363》自動字幕。這些是遊戲中被猜、看到或想吃的食物，稿中沒有評語，不代表有吃到。冰類：煎蕊、牛奶與西米的冰。飯麵：海南雞飯、餛飩麵、福建麵（檳城指蝦麵）、水餃、炒飯、粥、叉燒干撈雲吞麵、炸雞飯、椰漿飯、大蝦麵、咖哩。其他：牛排、蔬菜湯、韓式燒肉、黃金豆腐、燒魚、烤魚、烤魷魚、炸雞皮。海鮮：魔鬼魚、老虎蝦、石斑魚頭。烤物：炭烤雞翅（有人說醬料台灣吃不到）、炭烤鵪鶉／炸烤小雞仔。曼煎糕：稿中說每個夜市都有，描述是對折的起司蛋糕，皮像車輪餅。"},
+      {name:"新關仔角夜市（Gurney Drive Hawker Centre）",badge:"夜市",note:"檳城知名的夜市小販中心，有一個來源寫超過 100 個攤位。",detail:"172 Solok Gurney 1, Jelutong, Pulau Pinang。營業時間來源沒寫，出發前確認。來源提到炒粿條、囉地、福建蝦麵、沙嗲串燒、烤魚。注意：它不是 Lorong Baru 的 New Lane 小販中心，兩者是不同的地方。《鬧著玩 363》逐字稿說新關範圍比紅園小（影片說法，未驗證）。",q:"Gurney Drive Hawker Centre Penang"}]},
+    {tag:"檳城遊",color:"",title:"檳城景點・交通",items:[
+      {name:"喬治市老城區",badge:"步行",note:"壁畫街、姓周橋、觀音亭、Love Lane、Khoo Kongsi；距離不遠，步行加短程 Grab。",detail:"Khoo Kongsi 每日 09:00–17:00，成人約 RM15。藍屋（張弼士故居）有免費導覽。"},
+      {name:"夜市・商場",badge:"",note:"汕頭街夜市、新關仔角夜市（美食區）；The TOP Komtar 可俯瞰市景，傍晚或夜晚去。",detail:"營業時間沒查到，出發前確認。"},
+      {name:"極樂寺・升旗山（Air Itam）",badge:"",note:"升旗山纜車非馬來西亞公民來回約 RM40。",detail:"The Habitat 步道也在這一帶。交通建議 Grab 或包車。"},
+      {name:"峇都丁宜（Batu Ferringhi）",badge:"海灘",note:"海灘與日落；4天以上行程可加住1–2晚。",detail:"一般第一次來建議前2–3晚住喬治市，美食古蹟集中、叫車方便。"},
+      {name:"機場到市區",badge:"",note:"Grab 約 25–40 分鐘；機場巴士 Rapid Penang 401／401E 較便宜較慢，上車付現金、不找零。",detail:"Butterworth 到 George Town 渡輪成人單程約 RM2，航程 10–15 分鐘。換匯處在觀音廟一帶，可逐間比價。"},
+      {name:"吉隆坡 vs 檳城（快速比較）",badge:"比較",note:"吉隆坡：大城市，肉骨茶、海南雞、咖椰吐司、雙子星塔；榴槤攤多但資料偏舊。檳城：喬治市步行即可逛，街頭小吃、炒粿條、白咖喱麵集中；峇力武吉榴槤園約30分鐘車程。",detail:"這是依我查到的資料整理，不含主觀評價；你比較時還缺什麼（機票、住宿、天數）告訴我再補。"}]},
+    {tag:"景點",color:"",title:"城市重點（先列名稱，之後再調整）",items:[
+      {name:"吉隆坡",badge:"首都",note:"雙子星塔（KLCC）、茨廠街、亞羅街夜市、黑風洞。",detail:"景點開放時間與門票我還沒查，等你決定行程再補。"},
+      {name:"馬六甲",badge:"已排入",note:"歷史古城。已排入 8/30（一）一日遊，見上方「吉隆坡 6天5夜」。",detail:"從 TBS 搭巴士往返，景點與時間見上方行程；各景點開放時間與門票沒查到。"},
+      {name:"檳城（喬治市）",badge:"",note:"已整理，見上方「檳城美食」與「檳城景點・交通」。",detail:"榴槤與炒粿條在最上面的重點區。"}]},
+    {tag:"提醒",color:"ink",title:"入境・交通・安全",items:[
+      {name:"入境",badge:"查證",note:"台灣護照免簽最長 30 天、不可延期；護照效期文章寫需 6 個月以上。",detail:"旅遊網站資料，非官方公告；出發前到外交部領事事務局與馬方官網確認最新規定。"},
+      {name:"MDAC 數位入境卡",badge:"必填",note:"抵達前 3 天內上網填寫（抵達當天也算），免費。",detail:"收到的 email 只是確認信，還要回官網下載 PDF。台灣自2024年起可用自動通關，首次入境通常要先到人工櫃檯登記指紋；使用自動通關仍需先填 MDAC。文章提醒可能被要求出示財力證明（約每日100美元），通常不常抽查。"},
+      {name:"貨幣・電壓",badge:"",note:"令吉 MYR。電壓 220–240V，與台灣無時差。",detail:"插座型式外交部頁面沒寫；一般為英式三孔，出發前確認並準備轉接頭。匯率我沒查。"},
+      {name:"治安",badge:"",note:"吉隆坡及雪蘭莪、馬六甲、柔佛、檳城等地以偷竊為主，其次搶劫。注意跨國網路交友詐騙。",detail:"外交部建議出國前買旅遊保險（外籍人士就醫費用較高）。"},
+      {name:"緊急聯絡",badge:"",note:"警察／救護：市話 999、手機 112；消防 994。",detail:"駐馬來西亞台北經濟文化辦事處急難救助：境外 +60-19-381-2616；外交部旅外國人急難救助專線 0800-085-095。"}]}
+   ]};}
+
+function koreaCity(){return {eyebrow:"KOREA ・ 南韓",title:"韓國",sub:"首爾六區＋水原・韓屋・街區・美食",theme:"sunset",
+   highlight:"北村・益善洞／明洞／聖水洞／弘大／東大門／水原 ・ 以下資料為你提供，尚未查證營業時間與價格",
+   sections:[
+    {tag:"韓屋",color:"",title:"韓屋：北村、益善洞",items:[
+      {name:"北村韓屋村",badge:"景點",note:"現在還有人住。開放參觀時間上午 10 點到下午 5 點，走路要保持安靜。"},
+      {name:"益善洞",badge:"景點",note:"老韓屋改成咖啡廳、甜點店和餐廳，比北村熱鬧，更好逛。"},
+      {name:"Damsot",badge:"美食",note:"石鍋飯，有鮑魚、茄子、鯖魚口味；店很小要排隊。"},
+      {name:"Onjisim",badge:"美食",note:"在韓屋裡賣貝果早午餐，熱門時段可能要等 40 分鐘左右。"}]},
+    {tag:"明洞",color:"gold",title:"明洞",items:[
+      {name:"明洞聖堂",badge:"景點",note:"熱鬧商圈裡的一座哥德式教堂，晚上點燈很漂亮。"},
+      {name:"明洞夜市",badge:"夜市",note:"傍晚 5 點後攤販陸續擺出來。價格比其他地方稍高，很多攤位只收現金，記得帶。"},
+      {name:"明洞餃子",badge:"美食",note:"刀削麵和餃子。要先點餐付款才入座，排隊但翻桌很快，招牌泡菜的蒜味很重。"}]},
+    {tag:"聖水洞",color:"accent",title:"聖水洞",items:[
+      {name:"聖水洞咖啡街",badge:"景點",note:"咖啡廳、甜點店和品牌快閃店都集中在這裡，週末要排比較久。"},
+      {name:"Ggupdang",badge:"美食",note:"烤豬肉，店員會幫忙烤。只能現場登記候位，平日下午 3 點才開，建議先拿號碼再去逛街。"},
+      {name:"5TO7",badge:"美食",note:"舒芙蕾鬆餅，在首爾林旁邊，現點現做，要等 20 到 30 分鐘。"}]},
+    {tag:"弘大",color:"ink",title:"弘大",items:[
+      {name:"弘大街頭",badge:"景點",note:"很多街頭表演和 K-pop 舞蹈，晚上最熱鬧。"},
+      {name:"京義線林道",badge:"景點",note:"舊鐵道改成的綠色步道，適合散步。"},
+      {name:"Doma",badge:"美食",note:"韓牛燒肉，有生拌牛肉和 LA 牛小排，店員會幫你烤。"},
+      {name:"弘大部隊鍋",badge:"省錢",note:"想省錢可以去，24 小時營業，一個人也能點，泡麵和白飯免費續。"}]},
+    {tag:"東大門",color:"gold",title:"東大門",items:[
+      {name:"DDP 東大門設計廣場",badge:"景點",note:"建築師札哈・哈蒂設計的建築，可以免費進去逛，特定日子晚上有燈光秀。"},
+      {name:"廣藏市場",badge:"美食",note:"必吃綠豆煎餅、生拌牛肉、麻藥飯捲。人很多也很吵，就是要吃那個氣氛。"}]},
+    {tag:"水原",color:"",title:"水原",items:[
+      {name:"水原華城",badge:"世界遺產",note:"世界文化遺產，可以免費沿著城牆走一圈，大約一個半小時。"},
+      {name:"華城行宮",badge:"景點",note:"朝鮮國王出巡時住的行宮，開放到下午 6 點，附近可以租韓服拍照。"},
+      {name:"Yeonpo 排骨",badge:"美食",note:"水原最有名的是排骨。就在城牆旁邊，小菜很多，價格偏高，店員不太會說英文。"}]}
+   ]};}
+
+function kyotoCity(){return {eyebrow:"KANSAI ・ 日本關西",title:"關西",sub:"京都・姬路・神戶・秋楓",theme:"forest",
+   highlight:"貨幣：日圓 JPY ・ 台灣護照免簽 90 天 ・ 主要區域：東山祇園、京都車站、嵐山、伏見、北區、姬路、神戶",
+   sections:[
+    {"tag": "總覽", "color": "ink", "title": "秋楓獨旅・核心決策（高雄出發 5天4夜）", "items": [{"name": "進出機場：高雄（KHH）⇄ 關西（KIX）", "badge": "", "note": "天天有直飛班機（長榮、華航、虎航、樂桃、亞航），時間彈性最大。"}, {"name": "最佳出發期：11 月中旬～11 月底", "badge": "", "note": "姬路好古園夜楓點燈、京阪神平地楓葉最穩定的見傾期。"}, {"name": "住宿基地：大阪梅田西側 或 神戶三宮", "badge": "", "note": "4 晚不換飯店最省力。", "detail": "往西去姬路約 40～65 分鐘、往東去京都約 30～45 分鐘。"}, {"name": "獨旅房型：JR 站西側商務單人房／高隱私膠囊", "badge": "", "note": "避開梅田東側夜生活巷弄，安靜安全。", "detail": "如 DEL style 大阪新梅田、第一客艙西梅田。"}, {"name": "交通票券：WEST QR 關西地區鐵路周遊券", "badge": "", "note": "3 日券 ¥5,500／4 日券 ¥6,700（手機連網掃 QR Code 進站）。", "detail": "可搭 HARUKA 往返機場＋無限搭 JR 新快速去姬路、京都。"}]},
+    {"tag": "姬路", "color": "gold", "title": "姬路城＆周邊秋季必玩（依順序）", "items": [{"name": "姬路城（白鷺城）", "badge": "順序 1", "note": "9:00 開門，建議 8:30 前到門口排隊搶頭香拍空景。", "detail": "非市民 18 歲以上門票 ¥2,500，現場直接買「姬路城＋好古園共通券」（只多 ¥100）最划算。"}, {"name": "好古園", "badge": "順序 2", "note": "就在姬路城旁，約 1 萬坪池泉迴遊式日式庭園。", "detail": "11 月中旬～下旬有「紅葉會」與夜間點燈，池水倒映紅楓必看。"}, {"name": "書寫山圓教寺", "badge": "選配", "note": "若體力充沛想看山林紅葉。", "detail": "可在姬路站北口搭神姬巴士轉纜車上山，單趟約 40～50 分鐘。"}]},
+    {"tag": "一人食", "color": "accent", "title": "姬路一人食（好入座、不尷尬）", "items": [{"name": "Tamagoya（たまごや）", "badge": "", "note": "夢王生雞蛋拌飯定食（¥1,100，白飯與蛋免費續）＋單點烤星鰻（¥500～1,600），翻桌快。"}, {"name": "千姬茶屋（Senhime tea house）", "badge": "", "note": "城堡前廣場旁，邊看天守閣邊吃星鰻丼＋姬路關東煮套餐（¥2,420～2,948）。"}, {"name": "たけだの穴子めし（MANEKI 本店）", "badge": "", "note": "現烤星鰻便當（小份 ¥1,500／一般 ¥2,160）。", "detail": "不想排隊可直接外帶野餐或在回程列車上吃。"}]},
+    {"tag": "行程", "color": "", "title": "5天4夜不換飯店・獨旅行程表", "items": [{"name": "高雄 → 關西機場 → 入住＆市區暖身", "badge": "Day 1", "note": "抵達後用周遊券搭 HARUKA 進市區放行李。", "detail": "傍晚逛梅田／心齋橋，或神戶美利堅公園看港邊夜景。"}, {"name": "姬路城＋好古園（＋書寫山）", "badge": "Day 2", "note": "賞楓核心日。", "detail": "08:30 抵達姬路城排開門第一批，登天守閣、逛西之丸與姬山公園。\n12:00 城堡前廣場或大手前通吃星鰻料理、姬路關東煮。\n13:30 走進好古園賞楓（若有體力可改下午衝書寫山圓教寺，傍晚再回好古園）。\n17:30 天黑後欣賞好古園夜楓點燈（11 月中下旬限定），沿大手前通大馬路步行 15 分鐘回車站搭 JR 返回（夜路燈亮人多很安全）。"}, {"name": "京都早鳥賞楓（二選一）", "badge": "Day 3", "note": "A：寺廟夜楓精華／B：山林溪谷感。", "detail": "路線 A：07:30 抵達南禪寺 → 永觀堂（關西楓王）→ 下午哲學之道 → 傍晚清水寺或高台寺夜楓。\n路線 B：08:00 抵達嵐山渡月橋 → 天龍寺 → 常寂光寺 → 嵯峨野小火車／保津川遊船。\n獨旅技巧：午晚餐專攻拉麵吧台、立食烏龍麵或百貨地下街熟食，省下排隊時間。"}, {"name": "神戶六甲山／有馬溫泉 或 大阪銀杏購物", "badge": "Day 4", "note": "自然溫泉派／輕鬆逛街派。", "detail": "自然溫泉派：上午搭纜車上六甲山／摩耶山看紅葉與港景，下午下山到有馬溫泉瑞寶寺公園賞楓＋泡金湯。\n輕鬆逛街派：上午去大阪城公園或御堂筋看金黃銀杏大道，下午梅田／心齋橋採買藥妝與伴手禮。"}, {"name": "最後採買 → 關西機場 → 返回高雄", "badge": "Day 5", "note": "依班機時間安排。", "detail": "黑門市場早餐或臨空城 Outlet 最後採買，搭車前往關西機場返台。"}]},
+    {"tag": "行前", "color": "ink", "title": "行前檢查與獨旅貼士", "items": [{"name": "網路必備", "badge": "", "note": "手機版「WEST QR 鐵路周遊券」進站需即時連網開啟動態 QR Code（不可用截圖）。", "detail": "建議準備穩定漫遊或 eSIM。"}, {"name": "保暖穿搭", "badge": "", "note": "11 月中下旬關西早晚溫差大（約 8°C～17°C），建議洋蔥式穿法。", "detail": "等好古園夜楓或上六甲山／書寫山時體感更冷：發熱衣＋防風外套＋圍巾。"}, {"name": "預約提醒", "badge": "", "note": "嵐山小火車、保津川遊船或京都熱門夜楓特別拜觀，出發前 1 個月先上網預訂。"}]},
+    {tag:"東山",color:"",title:"景點・清水寺・祇園・東山",items:[
+      {name:"清水寺",badge:"世界遺產",note:"京都最經典的木造舞台，可俯瞰市區；下坡順走二年坂、三年坂。",detail:"食記資料：6:00 起開放，閉門時間依季節與特別參拜期間而異；成人 500 日圓、中小學生 200 日圓。市巴士「五條坂」或「清水道」站步行約 10 分鐘。熱門景點，建議早點到。",q:"清水寺 京都"},
+      {name:"二年坂・三年坂",badge:"老街",note:"石板坡道兩旁是町家商店與甜點茶屋，清水寺下山的順路行程。",detail:"梅園、藤菜美、文之助茶屋、本家西尾八ツ橋等都在這一帶（食記資料）。"},
+      {name:"祇園・花見小路",badge:"古街",note:"京都傳統町屋街區，傍晚氣氛最好，周邊餐廳、甜點店集中。",detail:"食記提醒：擅闖祇園私人小巷或在其中拍照，可能被當場開罰 10,000 日圓。走公共道路、尊重居民。",q:"花見小路 祇園"},
+      {name:"八坂神社",badge:"",note:"祇園一帶的主要神社，附近有鯖姿壽司、燒肉、甜點店。",detail:"開放時間出發前查證。",q:"八坂神社 京都"},
+      {name:"銀閣寺・哲學之道",badge:"待查證",note:"東山北側的寺院，旁邊連著沿水渠的散步道「哲學之道」，可往南禪寺方向走。",detail:"門票與開放時間這次沒查到，出發前看官網。",q:"銀閣寺 京都"}]},
+    {tag:"其他區",color:"gold",title:"景點・伏見・北區・二條・嵐山",items:[
+      {name:"伏見稻荷大社",badge:"免費",note:"千本鳥居，境內自由參拜；JR「稻荷站」下車即達。",detail:"食記資料：自由參拜、免費。想爬到山上要預留較長時間；人潮多，早晨或傍晚較舒服。",q:"伏見稻荷大社"},
+      {name:"金閣寺",badge:"世界遺產",note:"金色舍利殿倒映在池面上，京都代表性景點。",detail:"食記資料：9:00–17:00；成人 500 日圓、中小學生 300 日圓。市巴士「金閣寺道」站步行約 3 分鐘。",q:"金閣寺 京都"},
+      {name:"二條城",badge:"",note:"德川幕府在京都的城，二之丸御殿可入內參觀。",detail:"食記資料：8:45–16:00（17:00 閉城）；入城券＋二之丸御殿參觀券成人 1,300 日圓、國高中生 400 日圓、小學生 300 日圓。地下鐵「二條城前站」步行即達。12/29–31 公休，御殿另有停止參觀日。",q:"二條城 京都"},
+      {name:"嵐山竹林小徑",badge:"免費",note:"嵐山代表景色，全天開放，附近有渡月橋與天龍寺。",detail:"食記資料：嵐電「嵐山站」步行約 10 分鐘，或 JR「嵯峨嵐山站」步行約 13 分鐘。",q:"嵐山竹林小徑"},
+      {name:"天龍寺",badge:"",note:"嵐山的大寺院，庭園很有名，可與竹林小徑一起排。",detail:"食記資料：8:30–17:00；庭園高中生以上 500 日圓、國中小學生 300 日圓；參觀諸堂另加 300 日圓。JR「嵯峨嵐山站」步行約 13 分鐘。",q:"天龍寺 嵐山"}]},
+    {tag:"必吃",color:"accent",title:"必吃・京都車站・拉麵",items:[
+      {name:"京都拉麵小路",badge:"拉麵",note:"京都車站樓上，聚集全日本九家人氣拉麵店，下車或回程都方便。",detail:"各店營業時間不同，現場看。",q:"京都拉麵小路"},
+      {name:"本家第一旭",badge:"拉麵",note:"醬油豚骨拉麵老店，食記寫營業 70 多年，早餐與宵夜時段也有開。",detail:"京都車站一帶，營業時間出發前查證。",q:"本家第一旭 京都駅"},
+      {name:"新福菜館 本店",badge:"拉麵",note:"京都在地中華拉麵，也有炒飯。",detail:"營業時間出發前查證。",q:"新福菜館 本店 京都"}]},
+    {tag:"必吃",color:"accent",title:"必吃・祇園・清水・東山",items:[
+      {name:"茶寮都路里 祇園本店",badge:"抹茶",note:"祇園四条通的抹茶甜點、芭菲名店，由宇治茶老店祇園辻利經營。",detail:"食記寫排隊人氣店，旺季建議避開用餐尖峰。",q:"茶寮都路里 祇園"},
+      {name:"鍵善良房",badge:"甜點",note:"祇園的黑糖葛切名店。",detail:"營業時間出發前查證。",q:"鍵善良房 祇園"},
+      {name:"祇園德屋",badge:"甜點",note:"花見小路上的本蕨餅、烤年糕。",detail:"營業時間出發前查證。",q:"祇園德屋"},
+      {name:"十二段家",badge:"壽喜燒",note:"花見小路町家，食記稱為涮涮鍋與壽喜燒發源店。",detail:"價位與預約方式出發前查證。",q:"十二段家 祇園"},
+      {name:"いづ重",badge:"鯖壽司",note:"京都傳統鯖姿壽司，在八坂神社對面。",detail:"營業時間出發前查證。",q:"いづ重 祇園"},
+      {name:"祇園豆寅",badge:"京料理",note:"豆皿料理、豆壽司，小份量方便多樣嘗。",detail:"營業時間出發前查證。",q:"祇園豆寅"},
+      {name:"肉割烹 祇園 牛牛",badge:"和牛",note:"八坂神社前，和牛燒烤與牛排。",detail:"價位與預約出發前查證。",q:"肉割烹 祇園 牛牛"},
+      {name:"梅園 清水店",badge:"糰子",note:"御手洗丸子、抹茶，清水寺步行約 5 分鐘。",detail:"營業時間出發前查證。",q:"梅園 清水"},
+      {name:"文之助茶屋",badge:"老屋",note:"1910 年（明治 43 年）創業的百年老屋，抹茶甜品與甘酒。",detail:"營業時間出發前查證。",q:"文之助茶屋 京都"},
+      {name:"本家西尾八ツ橋 清水店",badge:"伴手禮",note:"生八橋，現場可試吃，食記寫提供免費抹茶。",detail:"清水寺前大街。",q:"本家西尾八ツ橋 清水"}]},
+    {tag:"必吃",color:"accent",title:"必吃・南禪寺・銀閣寺・湯豆腐烏龍麵",items:[
+      {name:"総本家ゆどうふ 奧丹 南禪寺",badge:"湯豆腐",note:"南禪寺店可以邊吃邊看窗外庭園。",detail:"營業時間與預約出發前查證。",q:"奧丹 南禪寺"},
+      {name:"順正（湯豆腐・湯葉火鍋）",badge:"湯豆腐",note:"京都湯豆腐名店，湯葉（豆皮）火鍋。",detail:"地點以地圖為準：有食記寫在清水寺附近，但我印象它在南禪寺一帶，出發前先確認。",q:"順正 湯豆腐 京都"},
+      {name:"日之出烏龍麵",badge:"烏龍麵",note:"南禪寺附近，咖哩烏龍麵，排隊名店。",detail:"營業時間出發前查證。",q:"日之出烏龍麵 南禪寺"},
+      {name:"名代おめん",badge:"烏龍麵",note:"招牌是冷的烏龍沾麵；銀閣寺、祇園四條有分店。",detail:"分店地址與時間出發前查證。",q:"名代おめん 銀閣寺"},
+      {name:"山元麵藏",badge:"烏龍麵",note:"平安神宮旁的烏龍麵店。",detail:"營業時間出發前查證。",q:"山元麵藏 京都"}]},
+    {tag:"必吃",color:"accent",title:"必吃・先斗町・河原町・錦市場",items:[
+      {name:"麵屋豬一",badge:"拉麵",note:"魚介湯頭拉麵，食記提到獲米其林必比登推薦，排隊名店。",detail:"營業時間出發前查證。",q:"麵屋豬一 京都"},
+      {name:"弘燒肉（京の焼肉処 弘）",badge:"燒肉",note:"四条河原町，食記寫外國人友善、點餐簡單，也有高級燒肉。",detail:"價位與預約出發前查證。",q:"京の焼肉処 弘 四条河原町"},
+      {name:"有喜屋",badge:"蕎麥",note:"親子丼、手打二八蕎麥麵；先斗町有本店。",detail:"食記寫共有五間分店。",q:"有喜屋 先斗町"},
+      {name:"三嶋亭",badge:"壽喜燒",note:"明治六年創業的關西風壽喜燒。",detail:"食記提到高島屋店；價位與預約出發前查證。",q:"三嶋亭 京都"},
+      {name:"Smart Coffee",badge:"咖啡",note:"昭和八年創業，法式吐司、厚鬆餅，在寺町商店街旁。",detail:"營業時間出發前查證。",q:"Smart Coffee 京都"},
+      {name:"柚子元",badge:"火鍋",note:"先斗町的柚子火鍋、柚子餃子。",detail:"營業時間出發前查證。",q:"柚子元 先斗町"},
+      {name:"錦市場（大安牡蠣・三木雞卵・豆乳甜甜圈）",badge:"市場",note:"錦大安的生蠣與烤牡蠣、三木雞卵的玉子燒、こんなもんじゃ的豆乳甜甜圈。",detail:"不少店家要求在店前吃完再走，現場看告示。",q:"錦市場"}]},
+    {tag:"必吃",color:"accent",title:"必吃・嵐山",items:[
+      {name:"鯛匠 HANANA",badge:"鯛魚茶泡飯",note:"竹林小徑附近，食記提到獲米其林一星。",detail:"營業時間與排隊情況出發前查證。",q:"鯛匠HANANA 嵐山"},
+      {name:"廣川鰻魚飯",badge:"鰻魚",note:"嵐山鰻魚飯名店，食記寫排隊常需 1 至 2 小時。",detail:"建議避開尖峰，或先查是否可預約。",q:"廣川 鰻魚 嵐山"},
+      {name:"Arinco",badge:"甜點",note:"嵐電旁，草莓吐司蛋糕。",detail:"營業時間出發前查證。",q:"Arinco 嵐山"}]},
+    {tag:"提醒",color:"gold",title:"交通・提醒",items:[
+      {name:"關西機場到京都",badge:"待查證",note:"常見做法是搭 JR 特急直達京都車站，約 75–80 分鐘。",detail:"這是我憑印象寫的，票價與班次出發前查證。"},
+      {name:"市區移動",badge:"",note:"東山一帶多以步行為主；嵐山走 JR 或嵐電；二條城搭地鐵；金閣寺搭市巴士。",detail:"依各景點的交通資訊整理。巴士旺季容易擠，行程排緊的日子要抓寬一點。"},
+      {name:"排隊名店",badge:"",note:"都路里、麵屋豬一、廣川鰻魚飯等都需要排隊。",detail:"食記說廣川常 1–2 小時；旺季前先查能不能預約，或避開午晚餐尖峰。"},
+      {name:"賞花季節",badge:"",note:"櫻花約 3 月底至 4 月初，楓葉約 11 月中下旬至 12 月初，人潮最多。",detail:"大致時間，每年會變動，出發前查當年開花與紅葉預測。"}]}
+   ]};}
+
+function tohokuCity(){return {eyebrow:"TOHOKU ・ 日本東北",title:"東北",sub:"藏王樹冰・狐狸村・銀山溫泉",theme:"night",
+   highlight:"貨幣：日圓 JPY ・ 預計 2027 年 12 月底 ・ 我的重點：藏王樹冰、宮城藏王狐狸村、銀山溫泉 ・ 備案：跟團（價格基準見下方）",
+   sections:[
+    {tag:"重點",color:"accent",title:"我的重點・藏王樹冰・狐狸村・銀山溫泉",items:[
+      {name:"藏王樹冰",badge:"重點",note:"山形縣藏王溫泉搭藏王纜車到地藏山頂站（標高 1,661 m）。觀賞期約 12 月下旬到 3 月上旬，最佳是 1 月下旬到 2 月。",detail:"12 月底：樹冰已開始成形，但規模與 2 月全盛期差距明顯，優點是人潮較少。纜車日間往返成人 ¥4,400（另有來源寫 ¥4,600，出發前看官網）；山麓線 08:30–17:00，往返地藏山頂站上行最晚 16:00 從山麓站出發。夜間點燈：2026–27 年度在 12/26–2/23 的指定 31 天，17:00–21:00，上山末班 19:45；2027–28 年度日期未公布，往年約從 12/27 開始。建議住藏王溫泉 1–2 晚，強風停駛時隔天還有機會。山形站到藏王溫泉搭巴士約 40 分鐘。查核日期 2026-12-23。",q:"藏王ロープウェイ 山麓駅"},
+      {name:"宮城藏王狐狸村",badge:"重點",note:"冬天狐狸身上的毛會變得非常蓬鬆，下雪時特別可愛。",detail:"旅行社簡介寫園區飼養北海道狐狸、銀狐、白金狐、北極狐；團購貼文寫可與 100 多隻狐狸近距離互動。門票、營業時間、冬季交通這次沒查到，出發前查證。",q:"宮城藏王キツネ村"},
+      {name:"銀山溫泉",badge:"重點",note:"木造旅館沿河而立，傍晚煤氣燈亮起，是《阿信》拍攝地，大正浪漫的雪中溫泉街。",detail:"有來源寫煤氣燈約 17:30 點亮。住在街內的旅客不受冬季入場管制，傍晚與清晨最安靜；熱門日子旅館要早訂。交通：山形站到最近鐵路站之後還要轉接駁，這次沒查到班次，出發前查證。查核日期 2026-12-23。",q:"銀山溫泉"}]},
+    {tag:"備案",color:"gold",title:"備案・跟團（團購貼文價格基準與基本行程）",items:[
+      {name:"價格基準",badge:"備案",note:"原價 NT$39,900／人；鬧粉優惠折 $1,000，折後 NT$38,900／人；訂金每席 NT$20,900。",detail:"來源：「鬧著玩」社團團購貼文（8/27 更新），出發日為 2026 年 1 月（1/3、1/6、1/10、1/20），已過期，只作價格與行程基準。貼文寫：價格基準及基本行程列入備案。2027 年 12 月底的團期與團費未查，年末假期加價與單人房差也未查。"},
+      {name:"基本行程",badge:"備案",note:"花卷｜藏王｜山形｜仙台。",detail:"貼文列出：預約下午 2:30 藏王纜車票（免排隊）、藏王狐狸村、草莓採果體驗、銀山溫泉、泡溫泉＋和牛＋螃蟹、最後一晚住仙台市區。貼文提醒：這一團沒有主持人隨行。"},
+      {name:"報名前要確認",badge:"待查證",note:"和牛餐能否換餐；草莓季是否涵蓋 12 月底。",detail:"你不吃牛，貼文行程含和牛，報名前先問能否換餐。草莓採果是貼文的 1 月賣點，12 月底是否仍安排，未查。"}]}
+   ]};}
+
+var data=seed();
+if(data.active>=data.cities.length)data.active=0;
+var editing=false;
+function city(){return data.cities[data.active];}
+
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
+function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+var view="home";
+var DEST_TABLE=[
+  {name:"台東",titles:{"台東":"資訊","私旅・台東":"私旅行程"}},
+  {name:"海線一日遊",titles:{"海線・觀海美食":"觀海美食"}},
+  {name:"青島",titles:{"青島":"資訊","私旅・青島":"探親行程"}},
+  {name:"澳門",titles:{"澳門":"資訊"}},
+  {name:"馬來西亞",titles:{"馬來西亞":"資訊"}},
+  {name:"韓國",titles:{"韓國":"資訊"}},
+  {name:"關西",titles:{"關西":"資訊"}},
+  {name:"東北",titles:{"東北":"資訊"}},
+  {name:"越南",titles:{"越南":"資訊"}}
+];
+function dests(){
+  var out=[],used={};
+  DEST_TABLE.forEach(function(d){
+    var items=[];
+    data.cities.forEach(function(c,i){if(d.titles[c.title]){items.push({i:i,label:d.titles[c.title]});used[i]=1;}});
+    if(items.length)out.push({name:d.name,items:items});
+  });
+  data.cities.forEach(function(c,i){if(!used[i])out.push({name:c.title||"未命名",items:[{i:i,label:"資訊"}]});});
+  return out;
+}
+function destOf(i){
+  var ds=dests();
+  for(var a=0;a<ds.length;a++)for(var b=0;b<ds[a].items.length;b++)if(ds[a].items[b].i===i)return ds[a];
+  return null;
+}
+var openMap={};
+function isOpen(si){var a=openMap[data.active];if(!a){a={0:true};openMap[data.active]=a;}return !!a[si];}
+function toggleSec(si){isOpen(si);var a=openMap[data.active];a[si]=!a[si];
+  var s=document.getElementById("sec"+si);if(s)s.classList.toggle("open",a[si]);}
+function setAllSec(v){var a={};city().sections.forEach(function(x,i){a[i]=v;});openMap[data.active]=a;
+  city().sections.forEach(function(x,i){var s=document.getElementById("sec"+i);if(s)s.classList.toggle("open",v);});}
+
+function renderBar(){
+  var bar=document.getElementById("bar");bar.innerHTML="";
+  if(view==="home"){
+    bar.appendChild(el("span","brand","旅遊筆記<small>選一個目的地</small>"));
+    return;
+  }
+  var back=el("button","back","‹ 全部目的地");back.onclick=showHome;bar.appendChild(back);
+  var d=destOf(data.active);
+  if(d&&d.items.length>1){
+    d.items.forEach(function(v){
+      var b=el("button","vchip"+(v.i===data.active?" on":""),esc(v.label));
+      b.onclick=function(){switchCity(v.i);};bar.appendChild(b);
+    });
+  }else if(d){bar.appendChild(el("span","brand",esc(d.name)));}
+}
+function renderCities(){renderBar();}
+
+function renderHome(){
+  var h=document.getElementById("home");h.innerHTML="";
+  var sb=el("input","searchbox");sb.type="search";sb.placeholder="搜尋店名、地點、關鍵字（例：榴槤、羊肉、咖啡）";
+  h.appendChild(sb);
+  var res=el("div");h.appendChild(res);
+  var grid=el("div","grid");h.appendChild(grid);
+  dests().forEach(function(d){
+    var c=data.cities[d.items[0].i],th=THEMES[c.theme]||THEMES.coast;
+    var card=el("div","dcard");
+    card.style.background="linear-gradient(135deg,"+th.primary+" 0%,"+th.accent+" 140%)";
+    var top=el("div");
+    top.appendChild(el("div","eb",esc(c.eyebrow||"")));
+    top.appendChild(el("div","nm",esc(d.name)));
+    top.appendChild(el("div","sb",esc(c.sub||"")));
+    card.appendChild(top);
+    if(d.items.length>1){
+      var vs=el("div","vars");
+      d.items.forEach(function(v){
+        var b=el("button","vbtn",esc(v.label));
+        b.onclick=function(e){e.stopPropagation();openCity(v.i);};vs.appendChild(b);
+      });
+      card.appendChild(vs);
+    }
+    card.onclick=function(){openCity(d.items[0].i);};
+    grid.appendChild(card);
+  });
+  var add=el("div","dcard addc","＋ 新增城市");add.onclick=addCity;grid.appendChild(add);
+  sb.oninput=function(){
+    var q=this.value.trim().toLowerCase();res.innerHTML="";
+    if(!q){grid.style.display="grid";return;}
+    grid.style.display="none";
+    var hits=[];
+    data.cities.forEach(function(c,ci){c.sections.forEach(function(s,si){s.items.forEach(function(it,ii){
+      var hay=((it.name||"")+" "+(it.badge||"")+" "+(it.note||"")+" "+(it.detail||"")).toLowerCase();
+      if(hay.indexOf(q)>=0)hits.push({ci:ci,si:si,ii:ii,it:it,c:c,s:s});
+    });});});
+    res.appendChild(el("div","rcount","找到 "+hits.length+" 筆"+(hits.length>40?"（只顯示前 40 筆）":"")));
+    hits.slice(0,40).forEach(function(r){
+      var row=el("div","res");
+      row.appendChild(el("b",null,esc(r.it.name||"")+(r.it.badge?'　<span class="badge">'+esc(r.it.badge)+'</span>':"")));
+      row.appendChild(el("div","where",esc(r.c.title)+"・"+esc(r.s.title)));
+      if(r.it.note)row.appendChild(el("div","rn",esc(r.it.note)));
+      row.onclick=function(){openItem(r.ci,r.si,r.ii);};
+      res.appendChild(row);
+    });
+  };
+}
+function openCity(i){data.active=i;view="city";renderAll();window.scrollTo(0,0);}
+function showHome(){
+  if(editing){editing=false;document.body.classList.remove("edit");resetFab();save(true);}
+  view="home";renderAll();window.scrollTo(0,0);
+}
+function openItem(ci,si,ii){
+  data.active=ci;view="city";
+  var a=openMap[ci]||(openMap[ci]={});a[si]=true;
+  renderAll();
+  setTimeout(function(){var c=document.getElementById("c"+si+"_"+ii);
+    if(c){c.classList.add("open");c.scrollIntoView({block:"center"});}},60);
+}
+
+function renderHero(){
+  var h=document.getElementById("hero");h.innerHTML="";var c=city();
+  if(!editing){
+    h.appendChild(el("p","eyebrow",esc(c.eyebrow||"")));
+    h.appendChild(el("h1",null,esc(c.title||"")));
+    h.appendChild(el("p","sub",esc(c.sub||"")));
+    var hl=el("div","highlight");hl.appendChild(el("span","dot","◆"));
+    hl.appendChild(el("span",null,esc(c.highlight||"")));h.appendChild(hl);
+  }else{
+    var ie=el("input");ie.placeholder="小標";ie.value=c.eyebrow||"";ie.oninput=function(){c.eyebrow=this.value;};
+    var it=el("input","h-title");it.placeholder="城市名";it.value=c.title||"";it.oninput=function(){c.title=this.value;renderCities();};
+    var is=el("input");is.placeholder="副標";is.value=c.sub||"";is.oninput=function(){c.sub=this.value;};
+    var ih=el("textarea");ih.placeholder="本季亮點";ih.rows=3;ih.value=c.highlight||"";ih.oninput=function(){c.highlight=this.value;};
+    h.appendChild(ie);h.appendChild(it);h.appendChild(is);h.appendChild(ih);
+    var th=el("div","themes");
+    Object.keys(THEMES).forEach(function(k){
+      var sw=el("button","sw"+(c.theme===k?" on":""));sw.title=THEMES[k].name;
+      sw.style.background=THEMES[k].primary;
+      sw.onclick=function(){c.theme=k;applyTheme(k);renderHero();};th.appendChild(sw);
+    });
+    h.appendChild(th);
+    if(data.cities.length>1){var dc=el("button","del-city","🗑 刪除此城市");dc.onclick=delCity;h.appendChild(dc);}
+  }
+}
+
+function renderPills(){}
+
+function renderApp(){
+  var app=document.getElementById("app");app.innerHTML="";var c=city();
+  var sbar=el("div","secbar read-only");
+  var bo=el("button",null,"全部展開");bo.onclick=function(){setAllSec(true);};
+  var bc=el("button",null,"全部收合");bc.onclick=function(){setAllSec(false);};
+  sbar.appendChild(bo);sbar.appendChild(bc);app.appendChild(sbar);
+  c.sections.forEach(function(sec,si){
+    var s=el("section",isOpen(si)?"open":"");s.id="sec"+si;
+    var se=el("div","sec-edit");
+    var st=el("input","f");st.value=sec.title;st.style.marginTop="0";st.oninput=function(){sec.title=this.value;renderPills();};
+    var ds=el("button","del-sec","🗑");ds.onclick=function(){if(confirm("刪除整個分類？")){c.sections.splice(si,1);renderApp();renderPills();}};
+    se.appendChild(st);se.appendChild(ds);s.appendChild(se);
+
+    var hw=el("div","read-only");
+    var head=el("button","sec-toggle");
+    head.innerHTML='<span class="s-tag '+(sec.color||"")+'">'+esc(sec.tag||"")+'</span><span class="s-title">'+esc(sec.title)+'</span><span class="s-count">'+sec.items.length+'</span><span class="s-chev">▾</span>';
+    head.onclick=function(){toggleSec(si);};
+    hw.appendChild(head);s.appendChild(hw);
+    var body=el("div","sec-body");s.appendChild(body);
+
+    sec.items.forEach(function(it,ii){
+      var card=el("div","card"+(it.detail?" hasdetail":""));card.id="c"+si+"_"+ii;
+      var ro=el("div","read-only");
+      var nm=el("div","name",esc(it.name));
+      if(it.badge)nm.appendChild(el("span","badge",esc(it.badge)));
+      if(it.detail)nm.appendChild(el("span","caret","▾"));
+      ro.appendChild(nm);
+      if(it.note)ro.appendChild(el("p","note",esc(it.note)));
+      if(it.detail){
+        ro.appendChild(el("div","detail",esc(it.detail)));
+        ro.onclick=function(){card.classList.toggle("open");};
+      }
+      card.appendChild(ro);
+      var eo=el("div","edit-only");
+      var fn=el("input","f");fn.placeholder="名稱";fn.value=it.name||"";fn.oninput=function(){it.name=this.value;};
+      var fb=el("input","f");fb.placeholder="標籤（可留白）";fb.value=it.badge||"";fb.oninput=function(){it.badge=this.value;};
+      var ft=el("textarea","f");ft.placeholder="一句話說明";ft.value=it.note||"";ft.oninput=function(){it.note=this.value;};
+      var fdd=el("textarea","f");fdd.placeholder="詳細介紹（點擊展開的內容，可留白）";fdd.value=it.detail||"";fdd.oninput=function(){it.detail=this.value;};
+      var geo=el("div","geo");
+      var fla=el("input","f");fla.placeholder="緯度 lat（可留白）";fla.value=(it.lat!=null?it.lat:"");fla.oninput=function(){it.lat=this.value===""?undefined:parseFloat(this.value);};
+      var flo=el("input","f");flo.placeholder="經度 lng";flo.value=(it.lng!=null?it.lng:"");flo.oninput=function(){it.lng=this.value===""?undefined:parseFloat(this.value);};
+      geo.appendChild(fla);geo.appendChild(flo);
+      eo.appendChild(fn);eo.appendChild(fb);eo.appendChild(ft);eo.appendChild(fdd);eo.appendChild(geo);
+      var del=el("button","mini","－ 刪除這項");del.onclick=function(){sec.items.splice(ii,1);renderApp();};
+      eo.appendChild(del);card.appendChild(eo);body.appendChild(card);
+    });
+    var add=el("button","add-item edit-only","＋ 新增一項");
+    add.onclick=function(){sec.items.push({name:"",badge:"",note:""});renderApp();};body.appendChild(add);
+    app.appendChild(s);
+  });
+  renderMap();
+}
+
+var DAYCOLORS=["#1f6f9c","#ef6f53","#2f7d4f","#a8478a","#d99a2b","#3a5a8c","#c9512f","#0f8b8d","#7a5cc0"];
+var mapObj=null;
+function renderMap(){
+  var box=document.getElementById("mapbox"),note=document.getElementById("mapnote"),hint=document.getElementById("maphint"),legend=document.getElementById("maplegend");
+  if(mapObj){mapObj.remove();mapObj=null;}
+  var hide=function(){box.style.display="none";note.style.display="none";hint.style.display="none";if(legend)legend.style.display="none";};
+  if(editing){hide();return;}
+  var groups=[];
+  city().sections.forEach(function(sec){
+    var pts=sec.items.filter(function(it){return typeof it.lat==="number"&&typeof it.lng==="number"&&!isNaN(it.lat)&&!isNaN(it.lng);});
+    if(pts.length)groups.push({title:sec.title,pts:pts});
+  });
+  if(!groups.length){hide();return;}
+  if(!window.L){box.style.display="none";hint.style.display="none";if(legend)legend.style.display="none";note.style.display="block";return;}
+  note.style.display="none";box.style.display="block";hint.style.display="block";
+  mapObj=L.map(box,{scrollWheelZoom:false});
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(mapObj);
+  var all=[];
+  if(legend){legend.innerHTML="";legend.style.display="flex";}
+  groups.forEach(function(g,gi){
+    var color=DAYCOLORS[gi%DAYCOLORS.length];
+    var lls=[];
+    g.pts.forEach(function(it,i){
+      var ll=[it.lat,it.lng];lls.push(ll);all.push(ll);
+      var icon=L.divIcon({className:"",html:'<div class="numpin" style="background:'+color+'">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
+      var query=encodeURIComponent(it.q||it.name);
+      L.marker(ll,{icon:icon}).addTo(mapObj).bindPopup(
+        '<b>'+esc(g.title)+' ・ '+(i+1)+'. '+esc(it.name)+'</b><br><a href="https://www.google.com/maps/search/?api=1&query='+query+'" target="_blank" rel="noopener">Google 導航 ↗</a>');
+    });
+    if(lls.length>1)L.polyline(lls,{color:color,weight:3,opacity:.75}).addTo(mapObj);
+    if(legend){var chip=el("span","legend-chip");chip.innerHTML='<i style="background:'+color+'"></i>'+esc(g.title);legend.appendChild(chip);}
+  });
+  if(all.length>1)mapObj.fitBounds(all,{padding:[34,34]});else mapObj.setView(all[0],13);
+  setTimeout(function(){mapObj&&mapObj.invalidateSize();},120);
+}
+
+function renderAll(){
+  var home=(view==="home");
+  document.body.classList.toggle("home",home);
+  document.getElementById("home").style.display=home?"block":"none";
+  document.getElementById("cityview").style.display=home?"none":"block";
+  renderBar();
+  if(home){applyTheme("coast");renderHome();return;}
+  applyTheme(city().theme);renderHero();renderApp();
+  document.getElementById("updated").textContent=data.updated?("更新 "+data.updated):"";
+}
+
+function switchCity(i){data.active=i;if(editing){editing=false;document.body.classList.remove("edit");resetFab();}renderAll();window.scrollTo(0,0);}
+function resetFab(){var f=document.getElementById("fab");f.textContent="🔧 編輯";f.classList.remove("editing");}
+function toggleEdit(){
+  editing=!editing;document.body.classList.toggle("edit",editing);
+  var f=document.getElementById("fab");f.textContent=editing?"✓ 完成":"🔧 編輯";f.classList.toggle("editing",editing);
+  if(!editing)save(true);
+  renderCities();renderHero();renderApp();
+}
+function addCity(){
+  data.cities.push({eyebrow:"",title:"新城市",sub:"",theme:"forest",highlight:"",
+    sections:[{tag:"分類",color:"",title:"新分類",items:[{name:"",badge:"",note:""}]}]});
+  data.active=data.cities.length-1;view="city";renderAll();window.scrollTo(0,0);
+}
+function delCity(){
+  if(data.cities.length<=1)return;
+  if(confirm("刪除「"+city().title+"」整個城市？")){data.cities.splice(data.active,1);data.active=0;view="home";renderAll();}
+}
+function addSection(){
+  city().sections.push({tag:"新分類",color:"",title:"新分類",items:[{name:"",badge:"",note:""}]});
+  renderApp();renderPills();
+}
+function save(silent){data.updated=new Date().toISOString().slice(0,10);persist(data);
+  document.getElementById("updated").textContent="更新 "+data.updated;if(!silent)alert("已儲存到這台裝置 ✓");}
+function exportJSON(){var b=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="travel-backup.json";a.click();}
+function resetAll(){if(confirm("還原成預設內容？你目前的修改會消失。")){data=seed();persist(data);editing=false;
+  document.body.classList.remove("edit");resetFab();renderAll();}}
+
+document.getElementById("importer").onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){
+    try{
+      var obj=JSON.parse(r.result);
+      var incoming=obj.cities?obj.cities:(obj.sections?[obj]:null);
+      if(!incoming){alert("檔案格式不符");return;}
+      incoming.forEach(function(c){
+        var idx=-1;for(var i=0;i<data.cities.length;i++){if(data.cities[i].title===c.title){idx=i;break;}}
+        if(idx>=0)data.cities[idx]=c;else data.cities.push(c);
+      });
+      data.active=data.cities.length-1;persist(data);renderAll();window.scrollTo(0,0);
+      alert("已匯入 ✓");
+    }catch(e){alert("讀取失敗："+e.message);}
+    ev.target.value="";
+  };
+  r.readAsText(f);
+};
+
+renderAll();
+</script>
+</body>
+</html>
